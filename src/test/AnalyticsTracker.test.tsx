@@ -1,11 +1,11 @@
-import { describe, test, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, test, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, act, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route, Link } from 'react-router-dom'
 import AnalyticsTracker from '@/components/AnalyticsTracker'
 
-vi.mock('@/lib/analyticsBeacon', () => ({ enviarPageviewBeacon: vi.fn() }))
-import { enviarPageviewBeacon } from '@/lib/analyticsBeacon'
+vi.mock('@/lib/analyticsBeacon', () => ({ enviarPageviewBeacon: vi.fn(), enviarEventoBeacon: vi.fn() }))
+import { enviarPageviewBeacon, enviarEventoBeacon } from '@/lib/analyticsBeacon'
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -81,5 +81,58 @@ describe('AnalyticsTracker', () => {
 
     expect(enviarPageviewBeacon).toHaveBeenCalledTimes(2)
     expect(enviarPageviewBeacon).toHaveBeenLastCalledWith(expect.objectContaining({ ruta: '/documentos' }))
+  })
+
+  describe('tiempo activo (permanencia)', () => {
+    function navegable(inicial: string) {
+      return render(
+        <MemoryRouter initialEntries={[inicial]}>
+          <AnalyticsTracker />
+          <Routes>
+            <Route path="/mapas" element={<Link to="/documentos">ir</Link>} />
+            <Route path="/documentos" element={<Link to="/admin/actividad">admin</Link>} />
+            <Route path="/admin/actividad" element={<div>panel</div>} />
+          </Routes>
+        </MemoryRouter>,
+      )
+    }
+
+    beforeEach(() => vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] }))
+    afterEach(() => vi.useRealTimers())
+
+    test('al cambiar de página envía el tiempo activo de la anterior', () => {
+      navegable('/mapas')
+      act(() => { vi.advanceTimersByTime(15_000) })
+
+      fireEvent.click(screen.getByText('ir'))
+
+      expect(enviarEventoBeacon).toHaveBeenCalledTimes(1)
+      expect(enviarEventoBeacon).toHaveBeenCalledWith(expect.objectContaining({
+        nombre: 'permanencia', ruta: '/mapas', recurso: null, valor: 15,
+      }))
+    })
+
+    test('no mide ni envía nada del panel de administración', () => {
+      navegable('/documentos')
+      act(() => { vi.advanceTimersByTime(10_000) })
+      fireEvent.click(screen.getByText('admin'))
+      expect(enviarEventoBeacon).toHaveBeenCalledTimes(1)
+      expect(enviarEventoBeacon).toHaveBeenCalledWith(expect.objectContaining({ ruta: '/documentos', valor: 10 }))
+
+      vi.mocked(enviarEventoBeacon).mockClear()
+      act(() => { vi.advanceTimersByTime(30_000) })
+      expect(enviarEventoBeacon).not.toHaveBeenCalled()
+    })
+
+    test('al ocultar la pestaña envía lo acumulado', () => {
+      navegable('/mapas')
+      act(() => { vi.advanceTimersByTime(10_000) })
+
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'hidden' })
+      act(() => { document.dispatchEvent(new Event('visibilitychange')) })
+      Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => 'visible' })
+
+      expect(enviarEventoBeacon).toHaveBeenCalledWith(expect.objectContaining({ nombre: 'permanencia', ruta: '/mapas', valor: 10 }))
+    })
   })
 })
