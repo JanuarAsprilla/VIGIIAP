@@ -3,7 +3,8 @@ import { useLocation } from 'react-router-dom'
 import {
   obtenerSessionId, esNuevaSesion, detectarDispositivo, parsearNavegador, extraerUtm,
 } from '@/lib/analyticsSession'
-import { enviarPageviewBeacon } from '@/lib/analyticsBeacon'
+import { enviarPageviewBeacon, enviarEventoBeacon } from '@/lib/analyticsBeacon'
+import { crearMedidorPermanencia, INTERVALO_MEDICION_MS, type MedicionPermanencia } from '@/lib/analyticsPermanencia'
 import { rutaParaAnalitica, referrerParaAnalitica } from '@/lib/analyticsRuta'
 
 /**
@@ -14,9 +15,38 @@ import { rutaParaAnalitica, referrerParaAnalitica } from '@/lib/analyticsRuta'
  * ErrorBoundary con key={location.key} para no perder el estado de sesión en
  * cada navegación.
  */
+const EVENTOS_INTERACCION = ['pointerdown', 'pointermove', 'keydown', 'wheel', 'scroll', 'touchstart'] as const
+
+function enviarPermanencia({ ruta, sessionId, segundos }: MedicionPermanencia): void {
+  enviarEventoBeacon({ sessionId, nombre: 'permanencia', recurso: null, ruta, valor: segundos })
+}
+
 export default function AnalyticsTracker() {
   const location = useLocation()
   const ultimaRutaEnviada = useRef<string | null>(null)
+  const medidor = useRef<ReturnType<typeof crearMedidorPermanencia> | null>(null)
+
+  // Mide el tiempo activo de la página actual y lo envía al cambiar de página o al ocultar/cerrar la pestaña.
+  useEffect(() => {
+    const m = crearMedidorPermanencia({ enviar: enviarPermanencia })
+    medidor.current = m
+    const interaccion = () => m.interaccion()
+    const alOcultar = () => { m.tick(); m.vaciar() }
+    const alCambiarVisibilidad = () => { if (document.visibilityState === 'hidden') alOcultar() }
+    const intervalo = setInterval(() => m.tick(), INTERVALO_MEDICION_MS)
+
+    EVENTOS_INTERACCION.forEach((e) => window.addEventListener(e, interaccion, { passive: true, capture: true }))
+    document.addEventListener('visibilitychange', alCambiarVisibilidad)
+    window.addEventListener('pagehide', alOcultar)
+    return () => {
+      clearInterval(intervalo)
+      EVENTOS_INTERACCION.forEach((e) => window.removeEventListener(e, interaccion, { capture: true }))
+      document.removeEventListener('visibilitychange', alCambiarVisibilidad)
+      window.removeEventListener('pagehide', alOcultar)
+      m.detener()
+      medidor.current = null
+    }
+  }, [])
 
   useEffect(() => {
     const rutaActual = location.pathname + location.search
@@ -44,6 +74,8 @@ export default function AnalyticsTracker() {
     }
 
     enviarPageviewBeacon(payload)
+    if (payload.esAreaAdmin) medidor.current?.detener()
+    else medidor.current?.iniciar(payload.ruta, sessionId)
   }, [location.pathname, location.search])
 
   return null
