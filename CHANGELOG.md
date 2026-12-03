@@ -6,6 +6,18 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El historial completo previo a esta fecha está disponible en `git log`; este
 archivo empieza a trackear desde acá en adelante.
 
+## [1.15.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.14.0...v1.15.0) (2026-12-03)
+
+
+### Features
+
+* **analitica:** tiempo de uso, mapa de calor horario y detalle de acciones ([#425](https://github.com/JanuarAsprilla/VIGIIAP/issues/425)) ([3565912](https://github.com/JanuarAsprilla/VIGIIAP/commit/35659120bb98f937f3b09407274d19f97eae96eb))
+
+
+### Bug Fixes
+
+* **deps:** cross-spawn y minimatch sin vulnerabilidades conocidas ([#426](https://github.com/JanuarAsprilla/VIGIIAP/issues/426)) ([73f1b37](https://github.com/JanuarAsprilla/VIGIIAP/commit/73f1b37c10d40d730863cb33507212e1710f3f18))
+
 ## [1.14.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.13.0...v1.14.0) (2026-11-24)
 
 
