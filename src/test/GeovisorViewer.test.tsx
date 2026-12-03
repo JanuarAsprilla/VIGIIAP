@@ -32,6 +32,9 @@ vi.mock('react-leaflet', () => ({
   useMapEvents: () => ({ on: vi.fn(), off: vi.fn() }),
 }))
 
+vi.mock('@/lib/analyticsEventos', () => ({ registrarEvento: vi.fn() }))
+import { registrarEvento } from '@/lib/analyticsEventos'
+
 vi.mock('@/hooks/useGeovisores', () => ({
   useGeovisorPorSlug: vi.fn(),
   useCatalogoDeGeovisor: vi.fn(),
@@ -140,6 +143,29 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
 
     await user.click(screen.getByTitle('Quitar capa'))
     expect(screen.queryByTestId('wms-layer')).not.toBeInTheDocument()
+  })
+
+  test('activar una capa registra el uso en la analítica, pero quitarla no', async () => {
+    const user = userEvent.setup()
+    renderViewer()
+
+    await user.click(screen.getByRole('button', { name: /Geología/i }))
+    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
+    expect(registrarEvento).toHaveBeenCalledWith('activar_capa', 'geologia-choco · Unidades geológicas')
+
+    vi.mocked(registrarEvento).mockClear()
+    await user.click(screen.getByTitle('Quitar capa'))
+    expect(registrarEvento).not.toHaveBeenCalled()
+  })
+
+  test('cambiar el mapa base registra cuál se eligió', async () => {
+    const user = userEvent.setup()
+    renderViewer()
+
+    await user.click(screen.getByTitle('Cambiar mapa base'))
+    await user.click(screen.getByRole('button', { name: /Satélite/i }))
+
+    expect(registrarEvento).toHaveBeenCalledWith('cambiar_mapa_base', expect.stringMatching(/^geologia-choco · /))
   })
 
   test('subir una capa activa la mueve por encima de la otra en el mapa', async () => {
