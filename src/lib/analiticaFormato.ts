@@ -7,6 +7,26 @@ export const ETIQUETA_EVENTO: Record<string, string> = {
   usar_herramienta: 'Herramientas usadas',
   buscar: 'Búsquedas',
   compartir: 'Compartidos',
+  activar_capa: 'Capas activadas',
+  cambiar_mapa_base: 'Cambios de mapa base',
+  consultar_punto: 'Puntos consultados',
+}
+
+/** Orden de lectura de la semana (lunes primero); el número es el día de la semana de Postgres (0 = domingo). */
+export const ORDEN_DIAS_SEMANA = [1, 2, 3, 4, 5, 6, 0] as const
+export const DIA_SEMANA_CORTO = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
+export const DIA_SEMANA_LARGO = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
+
+/** «45 s», «3 min 20 s», «1 h 05 min». */
+export function formatoDuracion(segundos: number): string {
+  const total = Math.max(0, Math.round(segundos))
+  if (total < 60) return `${total} s`
+  const minutos = Math.floor(total / 60)
+  if (minutos < 60) {
+    const resto = total % 60
+    return resto === 0 ? `${minutos} min` : `${minutos} min ${resto} s`
+  }
+  return `${Math.floor(minutos / 60)} h ${String(minutos % 60).padStart(2, '0')} min`
 }
 
 export const ETIQUETA_DISPOSITIVO: Record<string, string> = {
