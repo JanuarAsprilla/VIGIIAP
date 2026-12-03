@@ -3,7 +3,9 @@ import { GitCompareArrows } from 'lucide-react'
 import { fadeUpSm } from '@/lib/animations'
 import EstadoCarga from '@/components/admin/actividad/EstadoCarga'
 import { useComparativa, type RangoFechas } from '@/hooks/useAnalitica'
-import { formatoVariacion } from '@/lib/analiticaFormato'
+import {
+  formatoVariacion, tonoVariacion as tonoDe, CLASE_TONO_VARIACION as CLASE_TONO, type TonoVariacion,
+} from '@/lib/analiticaFormato'
 
 interface FilaMetrica {
   clave: string
@@ -12,18 +14,7 @@ interface FilaMetrica {
   anterior: string
   variacion: string
   /** El rebote es la excepción: que suba es malo. */
-  tono: 'bueno' | 'malo' | 'neutro'
-}
-
-function tonoDe(valor: number, subirEsBueno: boolean): FilaMetrica['tono'] {
-  if (valor === 0) return 'neutro'
-  return (valor > 0) === subirEsBueno ? 'bueno' : 'malo'
-}
-
-const CLASE_TONO: Record<FilaMetrica['tono'], string> = {
-  bueno: 'bg-primary-700/10 text-primary-700',
-  malo: 'bg-red-500/10 text-red-500',
-  neutro: 'bg-bg-alt text-text-muted',
+  tono: TonoVariacion
 }
 
 /** Métricas del sitio público frente al período anterior de igual duración. */
