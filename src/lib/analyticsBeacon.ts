@@ -28,13 +28,16 @@ function apiBaseUrl(): string {
 }
 
 export type NombreEvento =
-  | 'descarga_mapa' | 'descarga_documento' | 'abrir_geovisor' | 'usar_herramienta' | 'buscar' | 'compartir';
+  | 'descarga_mapa' | 'descarga_documento' | 'abrir_geovisor' | 'usar_herramienta' | 'buscar' | 'compartir'
+  | 'activar_capa' | 'cambiar_mapa_base' | 'consultar_punto' | 'permanencia';
 
 export interface EventoPayload {
   sessionId: string;
   nombre: NombreEvento;
   recurso: string | null;
   ruta: string;
+  /** Cifra del evento; en `permanencia`, los segundos activos en la página. */
+  valor?: number | null;
 }
 
 export function enviarPageviewBeacon(payload: PageviewPayload): void {

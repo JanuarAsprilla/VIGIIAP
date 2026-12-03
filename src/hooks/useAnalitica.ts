@@ -229,3 +229,56 @@ export function useSesionesRecientes(enabled: boolean = true) {
     enabled,
   })
 }
+
+export interface PermanenciaPagina {
+  ruta: string
+  sesiones: number
+  promedioSeg: number
+  medianaSeg: number
+  totalSeg: number
+}
+
+export interface Permanencia {
+  paginas: PermanenciaPagina[]
+  sesiones: { total: number; conMedicion: number; tiempoActivoPromSeg: number; tasaInteraccionPct: number }
+}
+
+export function usePermanencia(rango: RangoFechas = {}, enabled: boolean = true) {
+  return useQuery<Permanencia>({
+    queryKey: ['admin', 'analitica', 'permanencia', rango],
+    queryFn:  () => api.get('/analitica/permanencia', { params: paramsRango(rango) }),
+    staleTime: 1000 * 60 * 2,
+    enabled,
+  })
+}
+
+export interface CeldaHoraria {
+  /** Día de la semana de Postgres: 0 = domingo … 6 = sábado. */
+  dia: number
+  hora: number
+  vistas: number
+}
+
+export function useActividadHoraria(rango: RangoFechas = {}, enabled: boolean = true) {
+  return useQuery<{ celdas: CeldaHoraria[] }>({
+    queryKey: ['admin', 'analitica', 'actividad-horaria', rango],
+    queryFn:  () => api.get('/analitica/actividad-horaria', { params: paramsRango(rango) }),
+    staleTime: 1000 * 60 * 2,
+    enabled,
+  })
+}
+
+export interface RecursoDeEvento {
+  recurso: string
+  total: number
+  sesiones: number
+}
+
+export function useRecursosPorEvento(rango: RangoFechas = {}, enabled: boolean = true) {
+  return useQuery<{ eventos: Record<string, RecursoDeEvento[]> }>({
+    queryKey: ['admin', 'analitica', 'recursos-por-evento', rango],
+    queryFn:  () => api.get('/analitica/recursos-por-evento', { params: paramsRango(rango) }),
+    staleTime: 1000 * 60 * 2,
+    enabled,
+  })
+}

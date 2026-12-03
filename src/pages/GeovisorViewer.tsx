@@ -45,11 +45,23 @@ export default function GeovisorViewer() {
   const [fichaAbierta, setFichaAbierta] = useState<FichaPunto | null>(null)
 
   const toggleCapa = (capa: CapaGeoserver, tema: string) => {
+    const seActiva = !capasActivas.some((c) => c.capa.id === capa.id)
+    if (seActiva && slug) registrarEvento('activar_capa', `${slug} · ${capa.titulo || capa.nombre}`)
     setCapasActivas((prev) =>
       prev.some((c) => c.capa.id === capa.id)
         ? prev.filter((c) => c.capa.id !== capa.id)
         : [...prev, { capa, tema }],
     )
+  }
+
+  const cambiarBasemap = (id: string) => {
+    setBasemap(id)
+    if (slug) registrarEvento('cambiar_mapa_base', `${slug} · ${id}`)
+  }
+
+  const verFicha = (ficha: FichaPunto | null) => {
+    setFichaAbierta(ficha)
+    if (ficha && slug) registrarEvento('consultar_punto', `${slug} · ${ficha.titulo || ficha.id}`)
   }
 
   const moverCapa = (capaId: string, direccion: 'subir' | 'bajar') => {
@@ -140,7 +152,7 @@ export default function GeovisorViewer() {
             onMoverCapa={moverCapa}
           />
 
-          <BasemapGaleria basemapId={basemap ?? geovisor.basemapDefecto} onChange={setBasemap} />
+          <BasemapGaleria basemapId={basemap ?? geovisor.basemapDefecto} onChange={cambiarBasemap} />
 
           <HerramientasDibujo
             presetsArea={geovisor.presetsArea}
@@ -154,7 +166,7 @@ export default function GeovisorViewer() {
             capasActivas={capasActivas}
             colorPorTema={geovisor.colorPorTema}
             presentacion={geovisor.presentacion}
-            onVerFicha={setFichaAbierta}
+            onVerFicha={verFicha}
           />
         </MapContainer>
 

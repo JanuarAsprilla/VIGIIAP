@@ -10,6 +10,9 @@ import BarraCategoria from '@/components/admin/actividad/BarraCategoria'
 import EstadoCarga from '@/components/admin/actividad/EstadoCarga'
 import UbicacionVisitas from '@/components/admin/actividad/UbicacionVisitas'
 import AccionesVisitantes from '@/components/admin/actividad/AccionesVisitantes'
+import PermanenciaUso from '@/components/admin/actividad/PermanenciaUso'
+import MapaCalorHorario from '@/components/admin/actividad/MapaCalorHorario'
+import DetalleDeUso from '@/components/admin/actividad/DetalleDeUso'
 import TiempoReal from '@/components/admin/actividad/TiempoReal'
 import EmbudosConversion from '@/components/admin/actividad/EmbudosConversion'
 import FlujoNavegacion from '@/components/admin/actividad/FlujoNavegacion'
@@ -163,6 +166,12 @@ export default function AnaliticaTab({ desde, hasta }: AnaliticaTabProps) {
       <TendenciaChart />
 
       <AccionesVisitantes rango={rango} />
+
+      <DetalleDeUso rango={rango} />
+
+      <PermanenciaUso rango={rango} />
+
+      <MapaCalorHorario rango={rango} />
 
       <EmbudosConversion rango={rango} />
 

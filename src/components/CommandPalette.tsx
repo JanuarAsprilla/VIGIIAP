@@ -10,6 +10,7 @@ import { Search, ArrowRight, Keyboard, X } from 'lucide-react'
 import { useUI }       from '@/contexts/UIContext'
 import { useSearch }   from '@/contexts/SearchContext'
 import { useCatalogue } from '@/hooks/useCatalogue'
+import { useRegistrarBusqueda } from '@/hooks/useRegistrarBusqueda'
 import { matches }     from '@/lib/search'
 
 // ─────────────────────────────────────────────
@@ -118,6 +119,8 @@ export default function CommandPalette() {
     if (!query.trim()) return catalogue
     return catalogue.filter((item) => matches([item.label, item.keywords, item.meta], query))
   }, [query, catalogue])
+
+  useRegistrarBusqueda(query, results.length, paletteOpen)
 
   const groups = useMemo(() => {
     const map = new Map()
