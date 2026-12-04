@@ -13,6 +13,7 @@ import AccionesVisitantes from '@/components/admin/actividad/AccionesVisitantes'
 import PermanenciaUso from '@/components/admin/actividad/PermanenciaUso'
 import MapaCalorHorario from '@/components/admin/actividad/MapaCalorHorario'
 import DetalleDeUso from '@/components/admin/actividad/DetalleDeUso'
+import HistorialUso from '@/components/admin/actividad/HistorialUso'
 import TiempoReal from '@/components/admin/actividad/TiempoReal'
 import EmbudosConversion from '@/components/admin/actividad/EmbudosConversion'
 import FlujoNavegacion from '@/components/admin/actividad/FlujoNavegacion'
@@ -172,6 +173,8 @@ export default function AnaliticaTab({ desde, hasta }: AnaliticaTabProps) {
       <PermanenciaUso rango={rango} />
 
       <MapaCalorHorario rango={rango} />
+
+      <HistorialUso />
 
       <EmbudosConversion rango={rango} />
 

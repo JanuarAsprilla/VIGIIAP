@@ -282,3 +282,40 @@ export function useRecursosPorEvento(rango: RangoFechas = {}, enabled: boolean =
     enabled,
   })
 }
+
+export type AgrupacionHistorial = 'dia' | 'semana' | 'mes' | 'anio'
+
+export interface TotalesHistorial {
+  sesiones: number
+  paginasVistas: number
+  rebotePct: number
+  tiempoActivoPromSeg: number
+  dias: number
+}
+
+export interface Historial {
+  agrupar: AgrupacionHistorial
+  /** Primer día resumido (YYYY-MM-DD); null si todavía no hay historial. */
+  primerDia: string | null
+  serie: (TotalesHistorial & { periodo: string })[]
+  totales: TotalesHistorial
+  anterior: TotalesHistorial
+  tops: {
+    paginas: { ruta: string; vistas: number; visitantes: number }[]
+    dispositivos: { dispositivo: string; sesiones: number }[]
+    fuentes: { fuente: string; sesiones: number }[]
+    departamentos: { departamento: string; sesiones: number }[]
+    eventos: { nombre: string; total: number; sesiones: number }[]
+    busquedasSinResultados: { recurso: string; total: number; sesiones: number }[]
+    horas: number[]
+  }
+}
+
+export function useHistorial(rango: RangoFechas, agrupar: AgrupacionHistorial, enabled: boolean = true) {
+  return useQuery<Historial>({
+    queryKey: ['admin', 'analitica', 'historial', rango, agrupar],
+    queryFn:  () => api.get('/analitica/historial', { params: { ...paramsRango(rango), agrupar } }),
+    staleTime: 1000 * 60 * 5,
+    enabled,
+  })
+}
