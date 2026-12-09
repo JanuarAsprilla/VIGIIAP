@@ -3,6 +3,8 @@ import api from '@/lib/api'
 
 export interface AdminStats {
   usuarios: number
+  /** Cuentas activas por clave de rol (sin el super administrador); suma = `usuarios`. */
+  usuariosPorRol?: Record<string, number>
   solicitudesPendientes: number
   documentos: number
   mapasPublicados: number
