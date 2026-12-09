@@ -25,9 +25,8 @@ import {
   useSolicitudesAdmin, useUpdateEstadoSolicitud,
   ESTADO_LABEL, ESTADO_COLOR,
 } from '@/hooks/useSolicitudes'
-import { useUsuariosList } from '@/hooks/useUsuarios'
 import { useAuditLog, MODULO_STYLES } from '@/hooks/useAuditLog'
-import { ROLES } from '@/lib/constants/roles'
+import { ROLES, ROLES_POR_CLAVE } from '@/lib/constants/roles'
 import { Skeleton } from '@/components/ui/Skeleton'
 
 const fadeUp = fadeUpSm
@@ -337,8 +336,8 @@ function AlertasSolicitudes({ solicitudes, isError, onRetry }: { solicitudes: So
 }
 
 // ── Distribución de roles ──
-// Mismo subconjunto asignable que Usuarios.tsx (excluye Super Admin y Visitante,
-// que no aparecen como filas gestionables en esa página) — así el total siempre cuadra.
+// Roles asignables (excluye Super Admin y Visitante). Los conteos vienen del servidor (`usuariosPorRol`), que cuenta
+// todas las cuentas activas, administradores incluidos, y por eso el total cuadra con el KPI «Usuarios Registrados».
 const ROLES_CHART_ORDER = [ROLES.ADMIN, ROLES.INVESTIGADOR, ROLES.TECNICO, ROLES.INSTITUCIONAL, ROLES.PUBLICO]
 const ROLE_BAR_COLOR: Record<string, string> = {
   [ROLES.ADMIN]:         'bg-primary-800',
@@ -348,12 +347,20 @@ const ROLE_BAR_COLOR: Record<string, string> = {
   [ROLES.PUBLICO]:       'bg-primary-200',
 }
 
-function RolesChart({ usuarios, isError, onRetry }: { usuarios: { rol: string }[]; isError: boolean; onRetry: () => void }) {
-  const counts = usuarios.reduce<Record<string, number>>((acc, u) => {
-    acc[u.rol] = (acc[u.rol] || 0) + 1
+interface RolesChartProps {
+  porRol: Record<string, number> | undefined
+  isLoading: boolean
+  isError: boolean
+  onRetry: () => void
+}
+
+function RolesChart({ porRol, isLoading, isError, onRetry }: RolesChartProps) {
+  const counts = Object.entries(porRol ?? {}).reduce<Record<string, number>>((acc, [clave, cantidad]) => {
+    const label = ROLES_POR_CLAVE[clave] ?? ROLES.PUBLICO
+    acc[label] = (acc[label] || 0) + cantidad
     return acc
   }, {})
-  const total = usuarios.length
+  const total = Object.values(counts).reduce((suma, n) => suma + n, 0)
   const items = ROLES_CHART_ORDER.map((label) => ({
     label,
     count: counts[label] || 0,
@@ -382,7 +389,7 @@ function RolesChart({ usuarios, isError, onRetry }: { usuarios: { rol: string }[
             <div key={item.label}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-xs text-text-muted">{item.label}</span>
-                <span className="text-xs font-bold text-text">{item.count}</span>
+                <span className="text-xs font-bold text-text">{isLoading ? '–' : item.count}</span>
               </div>
               <div className="w-full h-2 bg-bg-alt rounded-full overflow-hidden">
                 <motion.div
@@ -397,7 +404,7 @@ function RolesChart({ usuarios, isError, onRetry }: { usuarios: { rol: string }[
           )
         })}
       </div>
-      <p className="text-xs text-text-muted mt-3 text-right">{total} usuarios registrados</p>
+      <p className="text-xs text-text-muted mt-3 text-right">{isLoading ? 'Cargando…' : `${total} usuarios registrados`}</p>
     </motion.div>
   )
 }
@@ -640,9 +647,7 @@ export default function Dashboard() {
   const { data: stats, isLoading: loadingStats, isError: statsError, refetch: refetchStats } = useAdminStats()
   const { data: tendencias, isLoading: loadingTendencias } = useDashboardTendencias()
   const { data: solData, isError: solError, refetch: refetchSol } = useSolicitudesAdmin({ limit: 100 }, verSolicitudes)
-  const { data: usrData, isError: usrError, refetch: refetchUsr } = useUsuariosList({ limit: 100 }, verUsuarios)
   const solicitudes = solData?.data ?? []
-  const usuarios    = usrData?.data ?? []
 
   return (
     <div className="space-y-6">
@@ -703,7 +708,7 @@ export default function Dashboard() {
                 {verActividad && <ActividadReciente enabled={verActividad} />}
               </div>
               <div className="space-y-6">
-                {verUsuarios && <RolesChart usuarios={usuarios} isError={usrError} onRetry={refetchUsr} />}
+                {verUsuarios && <RolesChart porRol={stats?.usuariosPorRol} isLoading={loadingStats} isError={statsError} onRetry={refetchStats} />}
                 {verSolicitudes && <SolicitudesChart solicitudes={solicitudes} isError={solError} onRetry={refetchSol} />}
               </div>
             </div>
