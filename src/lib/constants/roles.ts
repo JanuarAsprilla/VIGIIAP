@@ -10,3 +10,12 @@ export const ROLES = {
   PUBLICO:       'Público',
   VISITANTE:     'Visitante',
 }
+
+/** Clave del rol en el backend (enum rol_usuario) → etiqueta de la interfaz. */
+export const ROLES_POR_CLAVE: Record<string, string> = {
+  admin_sig:     ROLES.ADMIN,
+  investigador:  ROLES.INVESTIGADOR,
+  tecnico:       ROLES.TECNICO,
+  institucional: ROLES.INSTITUCIONAL,
+  publico:       ROLES.PUBLICO,
+}
