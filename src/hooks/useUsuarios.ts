@@ -1,16 +1,10 @@
 import { useQuery, useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import api from '@/lib/api'
 import { formatDate } from '@/lib/dateUtils'
-import { ROLES } from '@/lib/constants/roles'
+import { ROLES, ROLES_POR_CLAVE } from '@/lib/constants/roles'
 import type { ApiMeta } from '@/types'
 
-const ROLE_MAP: Record<string, string> = {
-  admin_sig:    ROLES.ADMIN,
-  investigador: ROLES.INVESTIGADOR,
-  tecnico:      ROLES.TECNICO,
-  institucional:ROLES.INSTITUCIONAL,
-  publico:      ROLES.PUBLICO,
-}
+const ROLE_MAP = ROLES_POR_CLAVE
 const ROLE_MAP_REVERSE = {
   [ROLES.ADMIN]:         'admin_sig',
   [ROLES.INVESTIGADOR]:  'investigador',
