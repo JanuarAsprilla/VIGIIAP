@@ -2415,13 +2415,13 @@ export function iniciarPanelChoco(root, { puedeEditar, portal = null }: { puedeE
       document.body.appendChild(tip);
     }
   
-    el.innerHTML = top.map((m,i)=>`
-      <div class="rank-item" data-cc="${m.cc}" data-ri="${m.ri}" data-total="${m.total}" data-name="${m.name}" data-depto="${m.depto}"
+    const escHtml = (s) => String(s ?? "").replace(/[^\w\s.,:;()\-\u00C0-\u024F]/g, (c) => "&#" + c.charCodeAt(0) + ";"); el.innerHTML = top.map((m,i)=>`
+      <div class="rank-item" data-cc="${m.cc}" data-ri="${m.ri}" data-total="${m.total}" data-name="${escHtml(m.name)}" data-depto="${escHtml(m.depto)}"
         style="display:flex;align-items:center;gap:8px;margin-bottom:8px;cursor:default">
         <div style="font-size:11px;color:var(--text3);width:16px;text-align:right;flex-shrink:0">${i+1}</div>
         <div style="flex:1;min-width:0">
           <div style="display:flex;justify-content:space-between;margin-bottom:3px">
-            <span style="font-size:12px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px" title="${m.name}">${m.name}</span>
+            <span style="font-size:12px;font-weight:500;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px" title="${escHtml(m.name)}">${escHtml(m.name)}</span>
             <span style="font-size:11px;color:var(--text3);flex-shrink:0;margin-left:4px">${fmtR(m.total)}</span>
           </div>
           <div style="height:8px;background:var(--gris-light);border-radius:3px;overflow:hidden;display:flex">
