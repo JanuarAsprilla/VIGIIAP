@@ -41,9 +41,6 @@ vi.mock('@/hooks/useSolicitudes', async (importOriginal) => {
 })
 import { useSolicitudesAdmin, useUpdateEstadoSolicitud } from '@/hooks/useSolicitudes'
 
-vi.mock('@/hooks/useUsuarios', () => ({ useUsuariosList: vi.fn() }))
-import { useUsuariosList } from '@/hooks/useUsuarios'
-
 vi.mock('@/hooks/useAuditLog', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/hooks/useAuditLog')>()
   return { ...actual, useAuditLog: vi.fn() }
@@ -70,10 +67,6 @@ function makeSolicitud(overrides: Record<string, unknown> = {}) {
   }
 }
 
-function makeUsuario(rol: string) {
-  return { rol }
-}
-
 function renderPage() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return render(
@@ -85,7 +78,10 @@ beforeEach(() => {
   vi.clearAllMocks()
   authMock.user = { name: 'Ana Restrepo' }
   vi.mocked(useAdminStats).mockReturnValue({
-    data: { usuarios: 50, solicitudesPendientes: 3, documentos: 20, mapasPublicados: 12, visitantesUltimos30d: 10 },
+    data: {
+      usuarios: 50, solicitudesPendientes: 3, documentos: 20, mapasPublicados: 12, visitantesUltimos30d: 10,
+      usuariosPorRol: { admin_sig: 20, investigador: 10, tecnico: 5, institucional: 10, publico: 5 },
+    },
     isLoading: false,
   } as unknown as ReturnType<typeof useAdminStats>)
   vi.mocked(useDashboardTendencias).mockReturnValue({
@@ -103,9 +99,6 @@ beforeEach(() => {
   vi.mocked(useUpdateEstadoSolicitud).mockReturnValue({
     mutateAsync: vi.fn(), isPending: false,
   } as unknown as ReturnType<typeof useUpdateEstadoSolicitud>)
-  vi.mocked(useUsuariosList).mockReturnValue({
-    data: { data: [] },
-  } as unknown as ReturnType<typeof useUsuariosList>)
   vi.mocked(useAuditLog).mockReturnValue({
     data: { data: [] }, isLoading: false, isError: false, refetch: vi.fn(),
   } as unknown as ReturnType<typeof useAuditLog>)
@@ -123,19 +116,63 @@ beforeEach(() => {
 })
 
 describe('Dashboard — Distribución de Roles (regresión del fix de Módulo 4)', () => {
-  test('muestra los 5 roles reales, incluyendo Técnico e Institucional', async () => {
-    vi.mocked(useUsuariosList).mockReturnValue({
-      data: {
-        data: [
-          makeUsuario('Administrador SIG'), makeUsuario('Investigador'),
-          makeUsuario('Técnico SIG'), makeUsuario('Funcionario Institucional'), makeUsuario('Público'),
-        ],
-      },
-    } as unknown as ReturnType<typeof useUsuariosList>)
+  const statsConRoles = (usuariosPorRol: Record<string, number>, extra = {}) => vi.mocked(useAdminStats).mockReturnValue({
+    data: { usuarios: 5, usuariosPorRol, solicitudesPendientes: 3, documentos: 20, mapasPublicados: 12, visitantesUltimos30d: 10 },
+    isLoading: false,
+    ...extra,
+  } as unknown as ReturnType<typeof useAdminStats>)
 
+  const filaDelRol = (etiqueta: string) => screen.getByText(etiqueta).parentElement as HTMLElement
+
+  test('muestra los 5 roles reales, incluyendo Técnico e Institucional', async () => {
     renderPage()
     expect(await screen.findByText('Técnico SIG')).toBeInTheDocument()
     expect(screen.getByText('Funcionario Institucional')).toBeInTheDocument()
+  })
+
+  test('cuenta a los administradores y el total cuadra con las cuentas del servidor', async () => {
+    statsConRoles({ admin_sig: 3, institucional: 1, publico: 1 })
+
+    renderPage()
+
+    expect(await screen.findByText('5 usuarios registrados')).toBeInTheDocument()
+    expect(filaDelRol('Administrador SIG')).toHaveTextContent('3')
+    expect(filaDelRol('Funcionario Institucional')).toHaveTextContent('1')
+    expect(filaDelRol('Público')).toHaveTextContent('1')
+    expect(filaDelRol('Investigador')).toHaveTextContent('0')
+  })
+
+  test('un rol desconocido se cuenta como Público en vez de perderse', async () => {
+    statsConRoles({ publico: 1, rol_nuevo: 2 })
+
+    renderPage()
+
+    expect(await screen.findByText('3 usuarios registrados')).toBeInTheDocument()
+    expect(filaDelRol('Público')).toHaveTextContent('3')
+  })
+
+  test('mientras cargan las estadísticas no muestra ceros engañosos', async () => {
+    vi.mocked(useAdminStats).mockReturnValue({
+      data: undefined, isLoading: true,
+    } as unknown as ReturnType<typeof useAdminStats>)
+
+    renderPage()
+
+    expect(await screen.findByText('Cargando…')).toBeInTheDocument()
+    expect(filaDelRol('Administrador SIG')).toHaveTextContent('–')
+  })
+
+  test('si fallan las estadísticas ofrece reintentar', async () => {
+    const refetch = vi.fn()
+    vi.mocked(useAdminStats).mockReturnValue({
+      data: undefined, isLoading: false, isError: true, refetch,
+    } as unknown as ReturnType<typeof useAdminStats>)
+
+    renderPage()
+    const user = userEvent.setup()
+    await user.click((await screen.findAllByRole('button', { name: 'Reintentar' }))[0])
+
+    expect(refetch).toHaveBeenCalled()
   })
 })
 
@@ -358,7 +395,7 @@ describe('Dashboard — personalización por permisos de módulo (admin_sig dele
     await screen.findByText('Actividad Reciente')
 
     expect(useSolicitudesAdmin).toHaveBeenCalledWith(expect.anything(), false)
-    expect(useUsuariosList).toHaveBeenCalledWith(expect.anything(), false)
+    expect(screen.queryByText('Distribución de Roles')).not.toBeInTheDocument()
   })
 
   test('un admin_sig sin ningún módulo habilitado ve un aviso explícito en vez de una pantalla en blanco', async () => {
