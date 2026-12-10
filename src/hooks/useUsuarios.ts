@@ -25,7 +25,26 @@ interface RawUsuario {
   actualizado_en?: string | null
   creado_en: string
   rolSolicitado?: string | null
+  tipo_acceso?: string | null
+  metodoRegistro?: string | null
+  terminosAceptadosEn?: string | null
+  terminosVersion?: string | null
+  perfilCompleto?: boolean | null
+  ultimoAcceso?: string | null
+  solicitudDecision?: 'aprobada' | 'rechazada' | null
+  solicitudResueltaEn?: string | null
+  solicitudMotivoRechazo?: string | null
+  pendiente?: boolean | null
   [key: string]: unknown
+}
+
+export type MetodoRegistro = 'formulario' | 'google' | 'microsoft'
+export type DecisionSolicitud = 'aprobada' | 'rechazada'
+
+const METODOS_REGISTRO: readonly MetodoRegistro[] = ['formulario', 'google', 'microsoft']
+
+function normalizeMetodo(valor?: string | null): MetodoRegistro {
+  return METODOS_REGISTRO.find((m) => m === valor) ?? 'formulario'
 }
 
 function normalizeUser(u: RawUsuario) {
@@ -55,12 +74,24 @@ function normalizeUser(u: RawUsuario) {
     institucion:     u.institucion ?? '',
     ultimoAcceso:    formatDate(u.actualizado_en ?? u.creado_en),
     creado_en:       u.creado_en,
+    // Datos del formulario de registro, para que el administrador revise la solicitud completa.
+    tipoAcceso:      u.tipo_acceso === 'institucional' ? 'Institucional' : 'Externo',
+    metodoRegistro:  normalizeMetodo(u.metodoRegistro),
+    terminosAceptadosEn: u.terminosAceptadosEn ?? null,
+    terminosVersion: u.terminosVersion ?? null,
+    perfilCompleto:  u.perfilCompleto ?? true,
+    pendiente:       u.pendiente ?? false,
+    decision:        u.solicitudDecision ?? null,
+    decisionEn:      u.solicitudResueltaEn ?? null,
+    motivoRechazo:   u.solicitudMotivoRechazo ?? '',
+    // Clave del backend de la solicitud (para mostrar el rol pedido aunque el label cambie).
+    rolSolicitadoBackend: u.rolSolicitado ?? null,
   }
 }
 
 // ─── Tipos derivados ──────────────────────────────────────────────────────────
 export type UsuarioData = ReturnType<typeof normalizeUser>
-export type UsuarioListResult = { data: UsuarioData[]; meta: ApiMeta }
+export type UsuarioListResult = { data: UsuarioData[]; meta: ApiMeta; pendientes: number }
 
 // ─── Keys ─────────────────────────────────────────────────────────────────────
 export const USUARIOS_KEYS = {
@@ -89,6 +120,7 @@ export function useUsuariosList(params: Record<string, unknown> = {}, enabled: b
     select:   (res) => ({
       data: res.data.map(normalizeUser),
       meta: res.meta,
+      pendientes: res.pendientes ?? 0,
     }),
     enabled,
   })
@@ -127,6 +159,24 @@ export function useToggleActivo() {
   return useMutation<unknown, Error, { id: string; activo: boolean }>({
     mutationFn: ({ id, activo }) =>
       api.patch(`/admin/usuarios/${id}`, { activo }),
+    onSuccess: () => invalidateUsuariosYAdmins(qc),
+  })
+}
+
+export type ResolverSolicitudInput =
+  | { id: string; decision: 'aprobar'; rol?: string }
+  | { id: string; decision: 'rechazar'; motivo: string }
+
+/** Aprueba (con el rol pedido u otro) o rechaza, con motivo, una solicitud de acceso. */
+export function useResolverSolicitud() {
+  const qc = useQueryClient()
+  return useMutation<unknown, Error, ResolverSolicitudInput>({
+    mutationFn: (input) => {
+      const cuerpo = input.decision === 'aprobar'
+        ? { decision: 'aprobar', rol: input.rol ? (ROLE_MAP_REVERSE[input.rol] ?? input.rol) : undefined }
+        : { decision: 'rechazar', motivo: input.motivo }
+      return api.post(`/admin/usuarios/${input.id}/solicitud`, cuerpo)
+    },
     onSuccess: () => invalidateUsuariosYAdmins(qc),
   })
 }
