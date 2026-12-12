@@ -6,6 +6,20 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El historial completo previo a esta fecha está disponible en `git log`; este
 archivo empieza a trackear desde acá en adelante.
 
+## [1.16.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.15.0...v1.16.0) (2026-12-10)
+
+
+### Features
+
+* **analitica:** historial de uso en la pestaña Analítica ([#429](https://github.com/JanuarAsprilla/VIGIIAP/issues/429)) ([364d0fd](https://github.com/JanuarAsprilla/VIGIIAP/commit/364d0fd102826634058772251a9e64888e8581f4))
+
+
+### Bug Fixes
+
+* **dashboard:** distribución de roles con todas las cuentas ([#435](https://github.com/JanuarAsprilla/VIGIIAP/issues/435)) ([6344cb3](https://github.com/JanuarAsprilla/VIGIIAP/commit/6344cb3cd6162fdcede1b52b3f77227aeef73b46))
+* **deps:** actualizar dompurify por aviso de seguridad alto ([#432](https://github.com/JanuarAsprilla/VIGIIAP/issues/432)) ([224a7da](https://github.com/JanuarAsprilla/VIGIIAP/commit/224a7da9a6577eabd233eed30c374763d5f18701))
+* **seguridad:** escapar el texto del ranking del Panel Chocó antes de usarlo en innerHTML ([#438](https://github.com/JanuarAsprilla/VIGIIAP/issues/438)) ([1cbc49d](https://github.com/JanuarAsprilla/VIGIIAP/commit/1cbc49dd7a002cf8332f5c232ff13df61fee07f1))
+
 ## [1.15.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.14.0...v1.15.0) (2026-12-03)
 
 
