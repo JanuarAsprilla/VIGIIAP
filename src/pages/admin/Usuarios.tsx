@@ -6,7 +6,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search, X, Send, Trash2, Edit2,
   CheckCircle, XCircle, UserPlus,
-  User, Clock, Loader2, AlertCircle, Mail, ShieldCheck,
+  User, Clock, Loader2, AlertCircle, Mail, ShieldCheck, ClipboardCheck,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/AuthContext'
 import { ROLES } from '@/lib/constants/roles'
@@ -15,6 +15,7 @@ import Card3D from '@/components/ui/Card3D'
 import { useUsuariosList, useCreateUsuario, useUpdateUsuarioRol, useToggleActivo, useDeleteUsuario, ROLE_MAP_REVERSE } from '@/hooks/useUsuarios'
 import { useToast, ToastContainer } from '@/components/Toast'
 import { SkeletonFilasTabla } from '@/components/ui/Skeleton'
+import RevisionSolicitud from './usuarios/RevisionSolicitud'
 
 const fadeUp = fadeUpSm
 
@@ -268,10 +269,11 @@ export default function Usuarios() {
   const [search, setSearch] = useState('')
   const [filtroRol, setFiltroRol] = useState('')
   const [filtroEstado, setFiltroEstado] = useState('')
+  const [soloPendientes, setSoloPendientes] = useState(false)
   const [page, setPage] = useState(1)
 
   // eslint-disable-next-line react-hooks/set-state-in-effect -- reset intencional de paginación al cambiar filtros
-  useEffect(() => { setPage(1) }, [search, filtroRol, filtroEstado])
+  useEffect(() => { setPage(1) }, [search, filtroRol, filtroEstado, soloPendientes])
 
   const { data, isLoading } = useUsuariosList({
     limit: PAGE_SIZE,
@@ -279,6 +281,7 @@ export default function Usuarios() {
     ...(search       && { q: search }),
     ...(filtroRol    && { rol: ROLE_MAP_REVERSE[filtroRol] ?? filtroRol }),
     ...(filtroEstado && { activo: filtroEstado === 'Activo' ? 'true' : 'false' }),
+    ...(soloPendientes && { pendientes: 'true' }),
   })
   const updateRol   = useUpdateUsuarioRol()
   const toggleActivo = useToggleActivo()
@@ -290,10 +293,13 @@ export default function Usuarios() {
   const [editingUser, setEditingUser] = useState<UsuarioData | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<UsuarioData | null>(null)
   const [detailUser, setDetailUser] = useState<UsuarioData | null>(null)
+  const [revisionUser, setRevisionUser] = useState<UsuarioData | null>(null)
   const [form, setForm] = useState({ rol: 'Público' })
   const [formErrors, setFormErrors] = useState<FormErrors>({})
 
   const paginated = data?.data ?? []
+  const pendientes = data?.pendientes ?? 0
+  const rolesAprobables = ROLES_LIST.filter((r) => r !== ROLES.ADMIN)
 
   const openEdit = (u: UsuarioData) => {
     setEditingUser(u)
@@ -366,6 +372,28 @@ export default function Usuarios() {
         </div>
       </motion.div>
 
+      {/* Solicitudes de acceso por revisar */}
+      {(pendientes > 0 || soloPendientes) && (
+        <motion.div
+          {...fadeUp(0.04)}
+          className="flex flex-wrap items-center gap-3 rounded-xl border border-gold-500/30 bg-gold-500/8 px-4 py-3"
+        >
+          <ClipboardCheck className="w-5 h-5 text-gold-500 shrink-0" aria-hidden="true" />
+          <p className="text-sm text-text flex-1 min-w-48">
+            {pendientes > 0
+              ? <><strong>{pendientes}</strong> {pendientes === 1 ? 'solicitud de acceso espera' : 'solicitudes de acceso esperan'} tu revisión.</>
+              : 'No hay solicitudes de acceso pendientes.'}
+          </p>
+          <button
+            onClick={() => setSoloPendientes((v) => !v)}
+            aria-pressed={soloPendientes}
+            className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${soloPendientes ? 'bg-primary-800 text-white hover:bg-primary-700' : 'border border-gold-500/40 text-text hover:bg-gold-500/12'}`}
+          >
+            {soloPendientes ? 'Ver todos los usuarios' : 'Ver solo pendientes'}
+          </button>
+        </motion.div>
+      )}
+
       {/* Filters */}
       <motion.div {...fadeUp(0.08)} className="flex flex-wrap gap-3">
         <div className="relative flex-1 min-w-48">
@@ -437,11 +465,20 @@ export default function Usuarios() {
                       <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${ROLE_COLORS[u.rol]}`}>{u.rol}</span>
                       {u.rolSolicitado && (
                         <span
-                          title="Solicitud pendiente de aprobación — inició sesión con Google/Microsoft"
+                          title="Solicitud pendiente de aprobación"
                           className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-gold-500 bg-gold-500/12 px-2 py-0.5 rounded-full"
                         >
                           <Clock className="w-2.5 h-2.5" />Solicita: {u.rolSolicitado}
                         </span>
+                      )}
+                      {u.decision === 'rechazada' && (
+                        <button
+                          onClick={() => setRevisionUser(u)}
+                          title="Ver el motivo del rechazo"
+                          className="inline-flex items-center gap-1 text-[0.65rem] font-semibold text-red-dark bg-red/10 px-2 py-0.5 rounded-full hover:bg-red/15 transition-colors"
+                        >
+                          <XCircle className="w-2.5 h-2.5" />Solicitud rechazada
+                        </button>
                       )}
                     </div>
                   </td>
@@ -484,6 +521,15 @@ export default function Usuarios() {
                   <td className="px-5 py-3.5">
                     {manageable ? (
                       <div className="flex items-center gap-1.5">
+                        {u.pendiente && (
+                          <button
+                            onClick={() => setRevisionUser(u)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-gold-500/15 text-[0.7rem] font-semibold text-text hover:bg-gold-500/25 transition-colors"
+                            aria-label={`Revisar solicitud de ${u.nombre}`}
+                          >
+                            <ClipboardCheck className="w-3.5 h-3.5" aria-hidden="true" />Revisar
+                          </button>
+                        )}
                         <button onClick={() => openEdit(u)} className="p-1.5 rounded-lg text-text-muted hover:text-primary-800 hover:bg-primary-500/10 transition-colors" title="Cambiar rol" aria-label={`Editar rol de ${u.nombre}`}>
                           <Edit2 className="w-3.5 h-3.5" aria-hidden="true" />
                         </button>
@@ -526,6 +572,19 @@ export default function Usuarios() {
       {/* User detail drawer */}
       <AnimatePresence>
         {detailUser && <UserDrawer user={detailUser} onClose={() => setDetailUser(null)} />}
+      </AnimatePresence>
+
+      {/* Revisión de solicitud de acceso */}
+      <AnimatePresence>
+        {revisionUser && (
+          <RevisionSolicitud
+            user={revisionUser}
+            rolesAprobables={rolesAprobables}
+            puedeResolver={canManageRow(revisionUser)}
+            onClose={() => setRevisionUser(null)}
+            onResolved={(mensaje) => toast(mensaje, 'success')}
+          />
+        )}
       </AnimatePresence>
 
       {/* Invite modal */}
