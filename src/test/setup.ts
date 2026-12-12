@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 
 // jsdom no implementa matchMedia — cualquier hook que lo consulte
 // (useReducedMotion, gsap ScrollTrigger, etc.) lo necesita para montar.
