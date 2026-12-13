@@ -190,3 +190,27 @@ describe('PopupCapaContenido — múltiples features y capas', () => {
     expect(screen.getByText('Cuencas hidrográficas')).toBeInTheDocument()
   })
 })
+
+describe('PopupCapaContenido — fallos de consulta', () => {
+  const fallida: ResultadoCapaClick = { capa: capaFixture, color: '#000', features: [], error: 'No se pudo consultar esta capa' }
+
+  test('si todas las capas fallan, lo dice como error y no como "sin datos"', () => {
+    render(<PopupCapaContenido resultados={[fallida]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar este punto')
+    expect(screen.queryByText('Sin datos en este punto.')).not.toBeInTheDocument()
+  })
+
+  test('si una falla y otra no tiene datos, dice "sin datos" y nombra la que falló', () => {
+    const vacia: ResultadoCapaClick = { capa: { ...capaFixture, id: 'otra', nombre: 'Fallas' }, color: '#000', features: [] }
+    render(<PopupCapaContenido resultados={[vacia, fallida]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    expect(screen.getByText('Sin datos en este punto.')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar: Unidades geológicas.')
+  })
+
+  test('si una falla pero otra devuelve datos, muestra los datos y avisa de la que falló', () => {
+    const conDatos: ResultadoCapaClick = { capa: { ...capaFixture, id: 'ok', nombre: 'Fallas' }, color: '#000', features: [feature({ NOMBRE: 'Atrato' })] }
+    render(<PopupCapaContenido resultados={[conDatos, fallida]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    expect(screen.getByText('Atrato')).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar: Unidades geológicas.')
+  })
+})

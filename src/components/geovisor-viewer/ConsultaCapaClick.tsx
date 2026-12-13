@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Popup, useMapEvents } from 'react-leaflet'
 import type * as L from 'leaflet'
 import './popup-tema.css'
@@ -28,11 +28,16 @@ export default function ConsultaCapaClick({ slug, capasActivas, colorPorTema, pr
   onVerFicha: (ficha: FichaPunto) => void
 }) {
   const [estado, setEstado] = useState<EstadoPopup | null>(null)
+  const dibujandoRef = useRef(false)
+  // Cada clic lleva un número; una respuesta que llega tarde no pisa la del clic más reciente.
+  const consultaRef = useRef(0)
 
   useMapEvents({
     click: (e) => {
-      if (capasActivas.length === 0) return
+      // Los clics que añaden vértices al medir o dibujar no son consultas de punto.
+      if (capasActivas.length === 0 || dibujandoRef.current) return
       const geometria = bufferClicEnPixeles(e.target, e.latlng)
+      const consulta = ++consultaRef.current
       setEstado({ latlng: e.latlng, resultados: null, cargando: true })
 
       Promise.all(capasActivas.map(async ({ capa, tema }) => {
@@ -46,17 +51,25 @@ export default function ConsultaCapaClick({ slug, capasActivas, colorPorTema, pr
           return { capa, color, features: [], error: 'No se pudo consultar esta capa' }
         }
       })).then((resultados) => {
+        if (consulta !== consultaRef.current) return
         setEstado((prev) => (prev ? { ...prev, resultados, cargando: false } : prev))
       })
     },
-  })
+    'draw:drawstart': () => {
+      dibujandoRef.current = true
+      consultaRef.current++
+      setEstado(null)
+    },
+    // El clic que cierra el dibujo se despacha después de este evento: se libera en el turno siguiente.
+    'draw:drawstop': () => { setTimeout(() => { dibujandoRef.current = false }, 0) },
+  } as L.LeafletEventHandlerFnMap)
 
   if (!estado) return null
 
   return (
     <Popup
       position={estado.latlng}
-      eventHandlers={{ remove: () => setEstado(null) }}
+      eventHandlers={{ remove: () => { consultaRef.current++; setEstado(null) } }}
       maxWidth={280}
       minWidth={220}
       className="geovisor-popup-capa"
