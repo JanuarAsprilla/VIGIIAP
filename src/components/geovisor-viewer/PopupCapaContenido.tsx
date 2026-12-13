@@ -129,8 +129,24 @@ export default function PopupCapaContenido({ resultados, cargando, presentacion,
     )
   }
 
-  if (!resultados || resultados.every((r) => r.features.length === 0)) {
-    return <p className="text-xs text-text-muted py-1">Sin datos en este punto.</p>
+  const fallidas = (resultados ?? []).filter((r) => r.error)
+  const sinDatos = !resultados || resultados.every((r) => r.features.length === 0)
+
+  if (sinDatos && fallidas.length > 0 && fallidas.length === resultados?.length) {
+    return (
+      <p role="alert" className="text-xs text-red-dark py-1">
+        No se pudo consultar este punto. Revisa tu conexión e inténtalo de nuevo.
+      </p>
+    )
+  }
+
+  if (sinDatos) {
+    return (
+      <div className="space-y-1.5 py-1">
+        <p className="text-xs text-text-muted">Sin datos en este punto.</p>
+        <AvisoCapasFallidas fallidas={fallidas} />
+      </div>
+    )
   }
 
   return (
@@ -153,6 +169,17 @@ export default function PopupCapaContenido({ resultados, cargando, presentacion,
           </div>
         </div>
       ))}
+      <AvisoCapasFallidas fallidas={fallidas} />
     </div>
+  )
+}
+
+/** Una capa que falla no debe pasar por "sin datos": el usuario creería que ahí no hay nada. */
+function AvisoCapasFallidas({ fallidas }: { fallidas: ResultadoCapaClick[] }) {
+  if (fallidas.length === 0) return null
+  return (
+    <p role="alert" className="text-[0.7rem] text-red-dark">
+      No se pudo consultar: {fallidas.map((r) => r.capa.nombre).join(', ')}.
+    </p>
   )
 }

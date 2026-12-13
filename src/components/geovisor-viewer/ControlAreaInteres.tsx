@@ -23,12 +23,12 @@ export default function ControlAreaInteres({ onPoligono, onRectangulo, presets, 
 
       <div className="flex gap-1.5">
         <button type="button" onClick={onPoligono} title="Dibujar polígono"
-          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-text hover:border-primary-600 hover:text-primary-700 transition-colors">
+          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 min-h-11 md:min-h-0 rounded-lg border border-border text-xs font-semibold text-text hover:border-primary-600 hover:text-primary-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
           <Pentagon className="w-3.5 h-3.5" aria-hidden="true" />
           Polígono
         </button>
         <button type="button" onClick={onRectangulo} title="Dibujar rectángulo"
-          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-lg border border-border text-xs font-semibold text-text hover:border-primary-600 hover:text-primary-700 transition-colors">
+          className="flex-1 flex items-center justify-center gap-1.5 py-1.5 min-h-11 md:min-h-0 rounded-lg border border-border text-xs font-semibold text-text hover:border-primary-600 hover:text-primary-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
           <Square className="w-3.5 h-3.5" aria-hidden="true" />
           Rectángulo
         </button>
@@ -38,7 +38,7 @@ export default function ControlAreaInteres({ onPoligono, onRectangulo, presets, 
         <div className="flex flex-wrap gap-1.5">
           {presets.map((preset) => (
             <button key={preset.nombre} type="button" onClick={() => onAplicarPreset(preset)}
-              className="px-2.5 py-1 rounded-full border border-primary-600/40 bg-primary-600/8 text-[0.65rem] font-semibold text-primary-700 hover:bg-primary-600/15 transition-colors">
+              className="inline-flex items-center min-h-9 md:min-h-0 px-2.5 py-1 rounded-full border border-primary-600/40 bg-primary-600/8 text-[0.65rem] font-semibold text-primary-700 hover:bg-primary-600/15 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700">
               {preset.nombre}
             </button>
           ))}
@@ -46,7 +46,7 @@ export default function ControlAreaInteres({ onPoligono, onRectangulo, presets, 
       )}
 
       {error && (
-        <p className="flex items-start gap-1.5 text-[0.65rem] text-red-600 bg-red/10 rounded-lg px-2 py-1.5">
+        <p role="alert" className="flex items-start gap-1.5 text-[0.65rem] text-red-600 bg-red/10 rounded-lg px-2 py-1.5">
           <AlertCircle className="w-3 h-3 shrink-0 mt-0.5" aria-hidden="true" />
           {error}
         </p>
@@ -58,9 +58,9 @@ export default function ControlAreaInteres({ onPoligono, onRectangulo, presets, 
             <p className="text-xs font-semibold text-text truncate">{areaActual.nombre}</p>
             <p className="text-[0.65rem] text-text-muted">{formatearArea(areaActual.hectareas)}</p>
           </div>
-          <button type="button" onClick={onQuitar} title="Quitar área"
-            className="p-1 rounded text-text-muted hover:text-red-dark hover:bg-red/10 transition-colors shrink-0">
-            <X className="w-3.5 h-3.5" />
+          <button type="button" onClick={onQuitar} title="Quitar área" aria-label="Quitar área de interés"
+            className="grid place-items-center w-9 h-9 md:w-6 md:h-6 rounded text-text-muted hover:text-red-dark hover:bg-red/10 transition-colors shrink-0">
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
           </button>
         </div>
       )}
