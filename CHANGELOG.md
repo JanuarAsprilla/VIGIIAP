@@ -6,6 +6,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El historial completo previo a esta fecha está disponible en `git log`; este
 archivo empieza a trackear desde acá en adelante.
 
+## [1.17.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.16.0...v1.17.0) (2026-12-12)
+
+
+### Features
+
+* **admin:** panel para revisar solicitudes de acceso de nuevos usuarios ([#448](https://github.com/JanuarAsprilla/VIGIIAP/issues/448)) ([4107239](https://github.com/JanuarAsprilla/VIGIIAP/commit/41072395cc8dc0ede001dfd5aaae61bb84b75691))
+
 ## [1.16.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.15.0...v1.16.0) (2026-12-10)
 
 
