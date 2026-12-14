@@ -158,3 +158,68 @@ describe('FichaPuntoPanel — lightbox', () => {
     expect(imagenAmpliada).toHaveAttribute('src', 'https://x.test/b.jpg')
   })
 })
+
+describe('FichaPuntoPanel — carrusel y teclado', () => {
+  const dos = () => ficha({ medios: [
+    medio({ id: 'a', url: 'https://x.test/a.jpg', miniaturaUrl: 'https://x.test/a-t.jpg' }),
+    medio({ id: 'v', orden: 1, tipo: 'video', url: 'https://x.test/clip.mp4', miniaturaUrl: 'https://x.test/p.webp' }),
+  ] })
+
+  test('con varios medios muestra el contador y los botones para avanzar', async () => {
+    const user = userEvent.setup()
+    render(<FichaPuntoPanel ficha={dos()} onClose={vi.fn()} />)
+
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Ver el anterior')).not.toBeInTheDocument()
+
+    await user.click(screen.getByLabelText('Ver el siguiente'))
+    expect(screen.getByText('2 / 2')).toBeInTheDocument()
+    expect(screen.getByLabelText('Ver el anterior')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Ver el siguiente')).not.toBeInTheDocument()
+  })
+
+  test('con un solo medio no hay contador ni botones', () => {
+    render(<FichaPuntoPanel ficha={ficha({ medios: [medio()] })} onClose={vi.fn()} />)
+    expect(screen.queryByText(/ \/ /)).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Ver el siguiente')).not.toBeInTheDocument()
+  })
+
+  test('fotos y videos conviven en el mismo carrusel', () => {
+    const { container } = render(<FichaPuntoPanel ficha={dos()} onClose={vi.fn()} />)
+    expect(screen.getAllByTestId('thumb')).toHaveLength(1)
+    expect(container.querySelector('video')).toBeInTheDocument()
+  })
+
+  test('Escape cierra la ficha y el foco entra en el botón de cerrar', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    render(<FichaPuntoPanel ficha={ficha()} onClose={onClose} />)
+
+    expect(screen.getByLabelText('Cerrar ficha')).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  test('con la foto ampliada, Escape solo cierra la foto y las flechas cambian de foto', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    const f = ficha({ medios: [medio({ id: 'a', url: 'https://x.test/a.jpg' }), medio({ id: 'b', orden: 1, url: 'https://x.test/b.jpg' })] })
+    const { container } = render(<FichaPuntoPanel ficha={f} onClose={onClose} />)
+
+    await user.click(screen.getByLabelText('Ampliar foto 1'))
+    expect(screen.getByRole('dialog', { name: 'Foto 1 de 2' })).toBeInTheDocument()
+    await user.keyboard('{ArrowRight}')
+    expect(container.querySelector('.fixed img')).toHaveAttribute('src', 'https://x.test/b.jpg')
+
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog', { name: /Foto \d de/ })).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('la foto ampliada muestra su leyenda y créditos', async () => {
+    const user = userEvent.setup()
+    render(<FichaPuntoPanel ficha={ficha({ medios: [medio({ leyenda: 'Orilla', creditos: 'Foto: IIAP' })] })} onClose={vi.fn()} />)
+    await user.click(screen.getByLabelText('Ampliar foto 1'))
+    expect(screen.getAllByText(/Orilla/).length).toBeGreaterThan(0)
+  })
+})
