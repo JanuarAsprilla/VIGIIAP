@@ -116,7 +116,7 @@ describe('PanelCapas — metadatos de GeoServer', () => {
     await abrirTema()
 
     expect(screen.getByRole('checkbox', { name: /^Unidades/ }).closest('label')).toHaveAttribute('title', expect.stringContaining('Unidades litoestratigráficas'))
-    expect(screen.getByRole('checkbox', { name: /^b/ })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /^B/ })).toBeInTheDocument()
   })
 
   it('en la capa activa el detalle muestra resumen y palabras clave junto a la leyenda', async () => {
