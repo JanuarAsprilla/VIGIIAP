@@ -6,6 +6,11 @@ describe('nombreCapa', () => {
     expect(nombreCapa({ nombre: 'ws:x_1', titulo: '  Aptitud forestal ' })).toBe('Aptitud forestal')
   })
 
+  it('también limpia un título que es el nombre técnico repetido', () => {
+    expect(nombreCapa({ nombre: 'ws:x', titulo: 'Deforestacion_2014_2025' })).toBe('Deforestacion 2014 2025')
+    expect(nombreCapa({ nombre: 'ws:x', titulo: 'Zonas de reserva' })).toBe('Zonas de reserva')
+  })
+
   it('vuelve legible un nombre técnico sin título', () => {
     expect(nombreCapa({ nombre: 'AptitudForestal_UPRA_2014_100k' })).toBe('Aptitud Forestal UPRA 2014')
   })
