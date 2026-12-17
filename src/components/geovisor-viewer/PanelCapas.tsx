@@ -85,7 +85,7 @@ function FilaCapaActiva({ capaActiva, color, temaNombre, opacidad, onCambiarOpac
       <div className="flex items-center gap-1 px-2 py-1.5">
         <button type="button" onClick={onToggleLeyenda} aria-label={`Leyenda de ${nombre}`} aria-expanded={expandida} aria-controls={idLeyenda}
           className={`inline-flex items-center gap-1.5 min-h-11 md:min-h-8 px-2.5 rounded-lg text-xs font-semibold transition-colors ${FOCO_FILA}
-            ${expandida ? 'bg-primary-800 text-white' : 'bg-primary-800/10 text-primary-800 hover:bg-primary-800/15'}`}>
+            ${expandida ? 'bg-primary-800 text-white dark:bg-primary-300 dark:text-primary-900' : 'bg-primary-800/10 text-primary-800 dark:text-primary-300 dark:bg-primary-300/15 hover:bg-primary-800/15'}`}>
           Leyenda
           <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandida ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
@@ -190,12 +190,12 @@ export default function PanelCapas({ temas, grupos, capasActivas, colorPorTema, 
           <Layers className="w-4 h-4 text-primary-700" aria-hidden="true" />
           Capas
           {capasActivas.length > 0 && (
-            <span className="rounded-full bg-primary-800/10 text-primary-800 px-1.5 py-0.5 text-[0.6rem] font-bold normal-case tracking-normal">
+            <span className="rounded-full bg-primary-800/10 text-primary-800 dark:bg-primary-300/15 dark:text-primary-300 px-1.5 py-0.5 text-[0.6rem] font-bold normal-case tracking-normal">
               {capasActivas.length === 1 ? '1 activa' : `${capasActivas.length} activas`}
             </span>
           )}
           {totalNuevas > 0 && (
-            <span className="rounded-full bg-accent/15 text-primary-800 px-1.5 py-0.5 text-[0.55rem] font-bold normal-case tracking-normal">
+            <span className="rounded-full bg-accent/15 text-primary-800 dark:text-primary-300 px-1.5 py-0.5 text-[0.55rem] font-bold normal-case tracking-normal">
               {totalNuevas === 1 ? '1 nueva' : `${totalNuevas} nuevas`}
             </span>
           )}
@@ -245,7 +245,7 @@ export default function PanelCapas({ temas, grupos, capasActivas, colorPorTema, 
                   <p className="text-xs text-red-dark">No se pudo cargar el catálogo de capas.</p>
                   {onReintentar && (
                     <button type="button" onClick={onReintentar}
-                      className={`inline-flex items-center gap-1.5 min-h-11 md:min-h-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 border border-border bg-[var(--card-bg)] hover:border-primary-600 transition-colors ${FOCO_FILA}`}>
+                      className={`inline-flex items-center gap-1.5 min-h-11 md:min-h-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary-800 dark:text-primary-300 border border-border bg-[var(--card-bg)] hover:border-primary-600 transition-colors ${FOCO_FILA}`}>
                       <RotateCw className="w-3.5 h-3.5" aria-hidden="true" />
                       Reintentar
                     </button>
@@ -266,7 +266,7 @@ export default function PanelCapas({ temas, grupos, capasActivas, colorPorTema, 
                       <span className="w-2 h-2 rounded-full shrink-0" style={{ background: colorPorTema[tema.id] ?? colorDeTemaRespaldo(tema.id) }} aria-hidden="true" />
                       <span className="truncate flex-1 text-left">{tema.nombre}</span>
                       {nuevasDelTema > 0 && (
-                        <span className="rounded-full bg-accent/15 text-primary-800 px-1.5 py-0.5 text-[0.55rem] font-bold">
+                        <span className="rounded-full bg-accent/15 text-primary-800 dark:text-primary-300 px-1.5 py-0.5 text-[0.55rem] font-bold">
                           {nuevasDelTema} {nuevasDelTema === 1 ? 'nueva' : 'nuevas'}
                         </span>
                       )}
