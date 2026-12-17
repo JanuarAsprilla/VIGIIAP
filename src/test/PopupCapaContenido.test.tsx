@@ -20,12 +20,12 @@ function feature(properties: Record<string, unknown>, geometry: GeoJSON.Geometry
 
 describe('PopupCapaContenido — estados de carga', () => {
   test('muestra el spinner mientras carga', () => {
-    render(<PopupCapaContenido resultados={null} cargando presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={null} cargando presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByText('Consultando…')).toBeInTheDocument()
   })
 
   test('sin resultados o todos vacíos, muestra el mensaje de "sin datos"', () => {
-    render(<PopupCapaContenido resultados={[{ capa: capaFixture, color: '#000', features: [] }]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={[{ capa: capaFixture, color: '#000', features: [] }]} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByText('Sin datos en este punto.')).toBeInTheDocument()
   })
 })
@@ -36,7 +36,7 @@ describe('PopupCapaContenido — atributos', () => {
       capa: capaFixture, color: '#1B4332',
       features: [feature({ MGUCR_SIMBL: 'Ks', shape_area: 123, objectid: 5, fid_1: 9 })],
     }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     expect(screen.getByText('MGUCR_SIMBL:')).toBeInTheDocument()
     expect(screen.getByText('Ks')).toBeInTheDocument()
@@ -54,7 +54,7 @@ describe('PopupCapaContenido — atributos', () => {
         resultados={resultados}
         cargando={false}
         presentacion={presentacion({ camposPopup: [{ campo: 'MGUCR_SIMBL', alias: 'Símbolo cronoestratigráfico' }] })}
-        onVerFicha={vi.fn()}
+        onVerDetalle={vi.fn()}
       />,
     )
 
@@ -65,7 +65,7 @@ describe('PopupCapaContenido — atributos', () => {
 
   test('sin atributos que mostrar, indica que no hay atributos', () => {
     const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [feature({ objectid: 1 })] }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByText('Sin atributos para mostrar')).toBeInTheDocument()
   })
 })
@@ -78,7 +78,7 @@ describe('PopupCapaContenido — imágenes', () => {
     }]
     render(
       <PopupCapaContenido resultados={resultados} cargando={false}
-        presentacion={presentacion({ mostrarImagenes: true, campoImagenUrl: 'foto_url' })} onVerFicha={vi.fn()} />,
+        presentacion={presentacion({ mostrarImagenes: true, campoImagenUrl: 'foto_url' })} onVerDetalle={vi.fn()} />,
     )
     const img = screen.getByRole('img', { name: /Unidades geológicas/i })
     expect(img).toHaveAttribute('src', 'https://cdn.test/foto.jpg')
@@ -88,7 +88,7 @@ describe('PopupCapaContenido — imágenes', () => {
     const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [feature({ nombre: 'x' })] }]
     render(
       <PopupCapaContenido resultados={resultados} cargando={false}
-        presentacion={presentacion({ mostrarImagenes: true, campoImagenUrl: 'foto_url' })} onVerFicha={vi.fn()} />,
+        presentacion={presentacion({ mostrarImagenes: true, campoImagenUrl: 'foto_url' })} onVerDetalle={vi.fn()} />,
     )
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
   })
@@ -101,7 +101,7 @@ describe('PopupCapaContenido — métricas', () => {
       coordinates: [[[-76.60, 5.55], [-76.59, 5.55], [-76.59, 5.56], [-76.60, 5.56], [-76.60, 5.55]]],
     }
     const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [feature({ nombre: 'x' }, poligono)] }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion({ mostrarMetricas: true })} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion({ mostrarMetricas: true })} onVerDetalle={vi.fn()} />)
     expect(screen.getByText(/ha|km²|m²/)).toBeInTheDocument()
   })
 
@@ -111,7 +111,7 @@ describe('PopupCapaContenido — métricas', () => {
       coordinates: [[[-76.60, 5.55], [-76.59, 5.55], [-76.59, 5.56], [-76.60, 5.56], [-76.60, 5.55]]],
     }
     const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [feature({ nombre: 'x' }, poligono)] }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion({ mostrarMetricas: false })} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion({ mostrarMetricas: false })} onVerDetalle={vi.fn()} />)
     expect(screen.queryByText(/ha$/)).not.toBeInTheDocument()
   })
 })
@@ -129,30 +129,30 @@ describe('PopupCapaContenido — ficha curada', () => {
         medios: [{ id: 'm1', tipo: 'imagen', estado: 'listo', url: 'https://x.test/a.jpg', miniaturaUrl: 'https://x.test/a-thumb.jpg', ancho: null, alto: null, duracionS: null, leyenda: null, creditos: null, orden: 0 }],
       })],
     }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     expect(screen.getByText('Estación río Atrato')).toBeInTheDocument()
     expect(screen.getByText('Monitorea el nivel del río desde 2020.')).toBeInTheDocument()
-    expect(screen.getByText('Ver ficha')).toBeInTheDocument()
+    expect(screen.getByText(/Ver más información/)).toBeInTheDocument()
     expect(screen.queryByText('Sin atributos para mostrar')).not.toBeInTheDocument()
   })
 
-  test('el botón "Ver ficha" llama a onVerFicha con la ficha completa', async () => {
+  test('«Ver más información» llama a onVerDetalle con el detalle completo del punto, ficha incluida', async () => {
     const ficha = { id: 'f1', titulo: null, descripcion: '', medios: [] }
     const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [featureConFicha(ficha)] }]
-    const onVerFicha = vi.fn()
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={onVerFicha} />)
+    const onVerDetalle = vi.fn()
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={onVerDetalle} />)
 
-    screen.getByText('Ver ficha').click()
-    expect(onVerFicha).toHaveBeenCalledWith(ficha)
+    screen.getByText(/Ver más información/).click()
+    expect(onVerDetalle).toHaveBeenCalledWith(expect.objectContaining({ ficha, capaNombre: 'Unidades geológicas' }))
   })
 
   test('sin feature.ficha, se comporta exactamente igual que antes (atributos crudos)', () => {
     const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [feature({ MGUCR_SIMBL: 'Ks' })] }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     expect(screen.getByText('MGUCR_SIMBL:')).toBeInTheDocument()
-    expect(screen.queryByText('Ver ficha')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Ver más información/)).not.toBeInTheDocument()
   })
 
   test('sin medios listos, muestra el placeholder de imagen en vez de romperse', () => {
@@ -160,10 +160,31 @@ describe('PopupCapaContenido — ficha curada', () => {
       capa: capaFixture, color: '#1B4332',
       features: [featureConFicha({ id: 'f1', titulo: null, descripcion: '', medios: [{ id: 'm1', tipo: 'video', estado: 'procesando', url: null, miniaturaUrl: null, ancho: null, alto: null, duracionS: null, leyenda: null, creditos: null, orden: 0 }] })],
     }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
-    expect(screen.getByText('Ver ficha')).toBeInTheDocument()
+    expect(screen.getByText(/Ver más información/)).toBeInTheDocument()
     expect(screen.queryByRole('img')).not.toBeInTheDocument()
+  })
+})
+
+describe('PopupCapaContenido — vista breve de cualquier punto', () => {
+  test('un punto sin ficha con nombre y descripción muestra título, descripción corta y ofrece ver más', async () => {
+    const onVerDetalle = vi.fn()
+    const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#1B4332', features: [feature({ nombre: 'Estación 3', descripcion: 'Cámara junto al río', altitud: 120 })] }]
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={onVerDetalle} />)
+
+    expect(screen.getByText('Estación 3')).toBeInTheDocument()
+    expect(screen.getByText('Cámara junto al río')).toBeInTheDocument()
+    screen.getByText(/Ver más información/).click()
+    expect(onVerDetalle).toHaveBeenCalledWith(expect.objectContaining({ titulo: 'Estación 3', atributos: [{ alias: 'altitud', valor: '120' }] }))
+  })
+
+  test('con más de tres atributos ofrece ver más y no los vuelca todos en el popup', () => {
+    const resultados: ResultadoCapaClick[] = [{ capa: capaFixture, color: '#000', features: [feature({ a: '1', b: '2', c: '3', d: '4', e: '5' })] }]
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
+    expect(screen.getByText('c:')).toBeInTheDocument()
+    expect(screen.queryByText('d:')).not.toBeInTheDocument()
+    expect(screen.getByText(/Ver más información/)).toBeInTheDocument()
   })
 })
 
@@ -175,7 +196,7 @@ describe('PopupCapaContenido — múltiples features y capas', () => {
         feature({ nombre: 'a' }), feature({ nombre: 'b' }), feature({ nombre: 'c' }), feature({ nombre: 'd' }), feature({ nombre: 'e' }),
       ],
     }]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByText('+2 más en este punto')).toBeInTheDocument()
   })
 
@@ -185,7 +206,7 @@ describe('PopupCapaContenido — múltiples features y capas', () => {
       { capa: capaFixture, color: '#1B4332', features: [] },
       { capa: otraCapa, color: '#2563EB', features: [feature({ nombre: 'Río Atrato' })] },
     ]
-    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={resultados} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.queryByText('Unidades geológicas')).not.toBeInTheDocument()
     expect(screen.getByText('Cuencas hidrográficas')).toBeInTheDocument()
   })
@@ -195,21 +216,21 @@ describe('PopupCapaContenido — fallos de consulta', () => {
   const fallida: ResultadoCapaClick = { capa: capaFixture, color: '#000', features: [], error: 'No se pudo consultar esta capa' }
 
   test('si todas las capas fallan, lo dice como error y no como "sin datos"', () => {
-    render(<PopupCapaContenido resultados={[fallida]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={[fallida]} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar este punto')
     expect(screen.queryByText('Sin datos en este punto.')).not.toBeInTheDocument()
   })
 
   test('si una falla y otra no tiene datos, dice "sin datos" y nombra la que falló', () => {
     const vacia: ResultadoCapaClick = { capa: { ...capaFixture, id: 'otra', nombre: 'Fallas' }, color: '#000', features: [] }
-    render(<PopupCapaContenido resultados={[vacia, fallida]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={[vacia, fallida]} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByText('Sin datos en este punto.')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar: Unidades geológicas.')
   })
 
   test('si una falla pero otra devuelve datos, muestra los datos y avisa de la que falló', () => {
     const conDatos: ResultadoCapaClick = { capa: { ...capaFixture, id: 'ok', nombre: 'Fallas' }, color: '#000', features: [feature({ NOMBRE: 'Atrato' })] }
-    render(<PopupCapaContenido resultados={[conDatos, fallida]} cargando={false} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<PopupCapaContenido resultados={[conDatos, fallida]} cargando={false} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     expect(screen.getByText('Atrato')).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('No se pudo consultar: Unidades geológicas.')
   })
