@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useTheme } from '@/contexts/ThemeContext'
 import { useParams, Link, useLocation } from 'react-router-dom'
 import { MapContainer, WMSTileLayer, ScaleControl } from 'react-leaflet'
 import type { WMSParams } from 'leaflet'
@@ -44,6 +45,7 @@ export default function GeovisorViewer() {
     if (geovisorCargado && slug) registrarEvento('abrir_geovisor', slug)
   }, [geovisorCargado, slug])
 
+  const { isDark } = useTheme()
   const { search } = useLocation()
   // La vista de la URL se lee una sola vez: después manda el estado del mapa, que es quien escribe la URL.
   const vistaInicial = useMemo(() => leerVista(new URLSearchParams(search)), []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -145,6 +147,9 @@ export default function GeovisorViewer() {
   }
 
   // dvh sigue la barra del navegador móvil; en teléfono además se descuenta la barra de pestañas fija (h-16).
+  // Sin elección propia, el modo oscuro de la plataforma pide el mapa oscuro cuando el geovisor usa el de calles.
+  const basemapActual = basemap ?? (isDark && geovisor.basemapDefecto === 'calles' ? 'oscuro' : geovisor.basemapDefecto)
+
   return (
     <div className="flex flex-col h-[calc(100dvh-7.5rem)] md:h-[calc(100dvh-3.5rem)]">
       <div className="px-4 sm:px-6 py-3 border-b border-border bg-[var(--card-bg)] shrink-0">
@@ -164,7 +169,7 @@ export default function GeovisorViewer() {
           maxZoom={19}
           zoomControl={false}
         >
-          <BasemapCapas basemapId={basemap ?? geovisor.basemapDefecto} />
+          <BasemapCapas basemapId={basemapActual} />
 
           {capasActivas.map((ca, i) => {
             const params: WMSParams & { geometria?: string } = {
@@ -206,7 +211,7 @@ export default function GeovisorViewer() {
             onReintentar={() => { void reintentarCatalogo() }}
           />
 
-          <BasemapGaleria basemapId={basemap ?? geovisor.basemapDefecto} onChange={cambiarBasemap} />
+          <BasemapGaleria basemapId={basemapActual} onChange={cambiarBasemap} />
 
           <HerramientasDibujo
             presetsArea={geovisor.presetsArea}

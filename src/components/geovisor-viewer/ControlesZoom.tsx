@@ -76,7 +76,7 @@ export default function ControlesZoom({ centro, zoomInicial }: { centro: [number
 
         <div role="group" aria-label="Navegación del mapa" className={`${TARJETA} flex flex-col divide-y divide-border`}>
           <button type="button" onClick={ubicacionActiva || buscando ? detener : iniciar} aria-pressed={ubicacionActiva}
-            aria-label={ubicacionActiva ? 'Dejar de seguir mi ubicación' : 'Mi ubicación'} className={`${BOTON_ROTULADO} ${ubicacionActiva ? 'text-primary-700 bg-primary-800/10' : ''}`}>
+            aria-label={ubicacionActiva ? 'Dejar de seguir mi ubicación' : 'Mi ubicación'} className={`${BOTON_ROTULADO} ${ubicacionActiva ? 'text-primary-700 dark:text-primary-300 bg-primary-800/10' : ''}`}>
             {buscando
               ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
               : <LocateFixed className="w-4 h-4" aria-hidden="true" />}
@@ -87,7 +87,7 @@ export default function ControlesZoom({ centro, zoomInicial }: { centro: [number
             Vista inicial
           </button>
           <button type="button" onClick={() => { void copiarEnlace() }} aria-label="Copiar enlace de esta vista" className={BOTON_ROTULADO}>
-            {copiado ? <Check className="w-4 h-4 text-primary-700" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
+            {copiado ? <Check className="w-4 h-4 text-primary-700 dark:text-primary-300" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
             {copiado ? 'Enlace copiado' : 'Compartir vista'}
           </button>
         </div>
