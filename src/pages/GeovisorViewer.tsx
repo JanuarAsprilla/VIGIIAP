@@ -55,6 +55,8 @@ export default function GeovisorViewer() {
   const [areaInteres, setAreaInteres] = useState<AreaInteresState | null>(null)
   const [fichaAbierta, setFichaAbierta] = useState<FichaPunto | null>(null)
 
+  const idsCapasActivas = useMemo(() => new Set(capasActivas.map((c) => c.capa.id)), [capasActivas])
+
   const toggleCapa = (capa: CapaGeoserver, tema: string) => {
     const seActiva = !capasActivas.some((c) => c.capa.id === capa.id)
     if (seActiva && slug) registrarEvento('activar_capa', `${slug} · ${capa.titulo || capa.nombre}`)
@@ -190,7 +192,7 @@ export default function GeovisorViewer() {
 
           <ScaleControl position="bottomleft" imperial={false} />
           <CoordenadasMapa />
-          <BuscadorLugares />
+          <BuscadorLugares temas={temas} idsCapasActivas={idsCapasActivas} onActivarCapa={toggleCapa} />
           <VistaEnUrl capas={capasActivas.map((c) => c.capa.id)} basemap={basemap} />
 
           <ControlesZoom centro={[geovisor.centro.lat, geovisor.centro.lng]} zoomInicial={geovisor.zoomInicial} />
