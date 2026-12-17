@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { useEffect, useMemo, useState } from 'react'
+import { useParams, Link, useLocation } from 'react-router-dom'
 import { MapContainer, WMSTileLayer, ScaleControl } from 'react-leaflet'
 import type { WMSParams } from 'leaflet'
 import { motion } from 'framer-motion'
@@ -15,6 +15,10 @@ import BasemapCapas from '@/components/geovisor-viewer/BasemapCapas'
 import BasemapGaleria from '@/components/geovisor-viewer/BasemapGaleria'
 import PanelCapas from '@/components/geovisor-viewer/PanelCapas'
 import HerramientasDibujo from '@/components/geovisor-viewer/HerramientasDibujo'
+import BuscadorLugares from '@/components/geovisor-viewer/BuscadorLugares'
+import CoordenadasMapa from '@/components/geovisor-viewer/CoordenadasMapa'
+import VistaEnUrl from '@/components/geovisor-viewer/VistaEnUrl'
+import { leerVista } from '@/lib/geovisores/vistaCompartida'
 import ControlesZoom from '@/components/geovisor-viewer/ControlesZoom'
 import ConsultaCapaClick from '@/components/geovisor-viewer/ConsultaCapaClick'
 import FichaPuntoPanel from '@/components/geovisor-viewer/FichaPuntoPanel'
@@ -40,7 +44,11 @@ export default function GeovisorViewer() {
     if (geovisorCargado && slug) registrarEvento('abrir_geovisor', slug)
   }, [geovisorCargado, slug])
 
-  const [basemap, setBasemap] = useState<string | null>(null)
+  const { search } = useLocation()
+  // La vista de la URL se lee una sola vez: después manda el estado del mapa, que es quien escribe la URL.
+  const vistaInicial = useMemo(() => leerVista(new URLSearchParams(search)), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [basemap, setBasemap] = useState<string | null>(vistaInicial.basemap)
+  const [opacidades, setOpacidades] = useState<Record<string, number>>({})
   const [capasActivas, setCapasActivas] = useState<CapaActiva[]>([])
   const [areaInteres, setAreaInteres] = useState<AreaInteresState | null>(null)
   const [fichaAbierta, setFichaAbierta] = useState<FichaPunto | null>(null)
@@ -54,6 +62,18 @@ export default function GeovisorViewer() {
         : [...prev, { capa, tema }],
     )
   }
+
+  // Al abrir: las capas del enlace compartido o, si no hay, la primera del catálogo para que el visor no nazca vacío.
+  const [capasInicializadas, setCapasInicializadas] = useState(false)
+  if (!capasInicializadas && temas.length > 0) {
+    setCapasInicializadas(true)
+    const todas = temas.flatMap((t) => t.capas.map((capa) => ({ capa, tema: t.id })))
+    const delEnlace = vistaInicial.capas.flatMap((id) => todas.filter((c) => c.capa.id === id))
+    const iniciales = delEnlace.length > 0 ? delEnlace : todas.slice(0, 1)
+    if (iniciales.length > 0) setCapasActivas(iniciales)
+  }
+
+  const cambiarOpacidad = (capaId: string, valor: number) => setOpacidades((prev) => ({ ...prev, [capaId]: valor }))
 
   const cambiarBasemap = (id: string) => {
     setBasemap(id)
@@ -138,8 +158,8 @@ export default function GeovisorViewer() {
 
       <div className="relative flex-1 min-h-0">
         <MapContainer
-          center={[geovisor.centro.lat, geovisor.centro.lng]}
-          zoom={geovisor.zoomInicial}
+          center={vistaInicial.centro ?? [geovisor.centro.lat, geovisor.centro.lng]}
+          zoom={vistaInicial.zoom ?? geovisor.zoomInicial}
           className="w-full h-full"
           maxZoom={19}
           zoomControl={false}
@@ -158,11 +178,15 @@ export default function GeovisorViewer() {
                 params={params as WMSParams}
                 crossOrigin="use-credentials"
                 zIndex={100 + i}
+                opacity={opacidades[ca.capa.id] ?? 1}
               />
             )
           })}
 
           <ScaleControl position="bottomleft" imperial={false} />
+          <CoordenadasMapa />
+          <BuscadorLugares />
+          <VistaEnUrl capas={capasActivas.map((c) => c.capa.id)} basemap={basemap} />
 
           <ControlesZoom centro={[geovisor.centro.lat, geovisor.centro.lng]} zoomInicial={geovisor.zoomInicial} />
 
@@ -175,6 +199,8 @@ export default function GeovisorViewer() {
             slug={geovisor.slug}
             onToggleCapa={toggleCapa}
             onMoverCapa={moverCapa}
+            opacidades={opacidades}
+            onCambiarOpacidad={cambiarOpacidad}
             cargandoCatalogo={cargandoCapas}
             errorCatalogo={errorCatalogo}
             onReintentar={() => { void reintentarCatalogo() }}

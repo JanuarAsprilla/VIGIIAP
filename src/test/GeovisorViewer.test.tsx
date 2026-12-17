@@ -38,6 +38,9 @@ vi.mock('@/components/geovisor-viewer/ControlesZoom', () => ({
     <div data-testid="controles-zoom" data-centro={JSON.stringify(centro)} data-zoom={zoomInicial} />
   ),
 }))
+vi.mock('@/components/geovisor-viewer/BuscadorLugares', () => ({ default: () => <div data-testid="buscador" /> }))
+vi.mock('@/components/geovisor-viewer/CoordenadasMapa', () => ({ default: () => null }))
+vi.mock('@/components/geovisor-viewer/VistaEnUrl', () => ({ default: () => null }))
 import { registrarEvento } from '@/lib/analyticsEventos'
 
 vi.mock('@/hooks/useGeovisores', () => ({
@@ -67,9 +70,9 @@ const temasFixture: TemaCapas[] = [
   },
 ]
 
-function renderViewer(slug = 'geologia-choco') {
+function renderViewer(slug = 'geologia-choco', query = '') {
   return render(
-    <MemoryRouter initialEntries={[`/geovisores/${slug}`]}>
+    <MemoryRouter initialEntries={[`/geovisores/${slug}${query}`]}>
       <Routes>
         <Route path="/geovisores/:slug" element={<GeovisorViewer />} />
       </Routes>
@@ -124,26 +127,32 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     expect(screen.getByText('Unidades litoestratigráficas')).toBeInTheDocument()
   })
 
-  test('activar una capa del catálogo la agrega al mapa como WMSTileLayer', async () => {
+  test('abre con la primera capa del catálogo activa, para que el visor no nazca vacío', () => {
+    renderViewer()
+    expect(screen.getByTestId('wms-layer')).toHaveTextContent('geologia:unidades')
+  })
+
+  test('un enlace compartido abre con las capas que traía y no con la primera por defecto', () => {
+    renderViewer('geologia-choco', '?c=geologia:fallas&ll=5.7,-76.6&z=11')
+    expect(screen.getAllByTestId('wms-layer').map((el) => el.textContent)).toEqual(['geologia:fallas'])
+    expect(screen.getByTestId('map-container')).toHaveAttribute('data-zoom', '11')
+    expect(screen.getByTestId('map-container')).toHaveAttribute('data-center', '[5.7,-76.6]')
+  })
+
+  test('activar otra capa del catálogo la suma al mapa como WMSTileLayer', async () => {
     const user = userEvent.setup()
     renderViewer()
 
-    expect(screen.queryByTestId('wms-layer')).not.toBeInTheDocument()
-
     await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
+    await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
 
-    const capa = screen.getByTestId('wms-layer')
-    expect(capa).toBeInTheDocument()
-    expect(capa).toHaveTextContent('geologia:unidades')
+    expect(screen.getAllByTestId('wms-layer').map((el) => el.textContent)).toEqual(['geologia:unidades', 'geologia:fallas'])
   })
 
   test('desactivar una capa activa la quita del mapa', async () => {
     const user = userEvent.setup()
     renderViewer()
 
-    await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
     expect(screen.getByTestId('wms-layer')).toBeInTheDocument()
 
     await user.click(screen.getByTitle('Quitar capa'))
@@ -155,11 +164,11 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     renderViewer()
 
     await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
-    expect(registrarEvento).toHaveBeenCalledWith('activar_capa', 'geologia-choco · Unidades geológicas')
+    await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
+    expect(registrarEvento).toHaveBeenCalledWith('activar_capa', 'geologia-choco · Fallas geológicas')
 
     vi.mocked(registrarEvento).mockClear()
-    await user.click(screen.getByTitle('Quitar capa'))
+    await user.click(screen.getAllByTitle('Quitar capa')[0])
     expect(registrarEvento).not.toHaveBeenCalled()
   })
 
@@ -178,7 +187,6 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     renderViewer()
 
     await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
     await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
 
     const antes = screen.getAllByTestId('wms-layer').map((el) => el.textContent)
@@ -196,6 +204,7 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     const user = userEvent.setup()
     renderViewer()
 
+    await user.click(screen.getByTitle('Quitar capa'))
     await user.click(screen.getByRole('button', { name: /Geología/i }))
     await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
 
@@ -218,9 +227,7 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     const user = userEvent.setup()
     renderViewer()
 
-    await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
-    await user.click(screen.getByTitle('Leyenda'))
+    await user.click(screen.getByRole('button', { name: 'Leyenda de Unidades geológicas' }))
 
     const img = screen.getByAltText('Leyenda de Unidades geológicas')
     expect(img).toHaveAttribute('src', expect.stringContaining('/geovisores/geologia-choco/capas/geologia%3Aunidades/leyenda'))

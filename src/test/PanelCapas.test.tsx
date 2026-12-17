@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import PanelCapas from '@/components/geovisor-viewer/PanelCapas'
 import type { TemaCapas } from '@/types'
@@ -111,5 +111,61 @@ describe('PanelCapas — móvil y escritorio', () => {
     for (const nombre of [/Subir Fallas/, /Bajar Fallas/, /Ubicar Fallas/, /Leyenda de Fallas/, /Quitar Fallas/]) {
       expect(screen.getByRole('button', { name: nombre })).toBeInTheDocument()
     }
+  })
+})
+
+describe('PanelCapas — capa activa', () => {
+  function conActiva(extra: Partial<React.ComponentProps<typeof PanelCapas>> = {}) {
+    simularMovil(false)
+    return render(
+      <PanelCapas temas={temas({})} capasActivas={[capaActiva]} colorPorTema={{}} apiBase="/api" slug="geo"
+        onToggleCapa={vi.fn()} onMoverCapa={vi.fn()} {...extra} />,
+    )
+  }
+
+  it('el botón de leyenda dice «Leyenda» a la vista, sin depender de un ícono', () => {
+    conActiva()
+    expect(screen.getByRole('button', { name: 'Leyenda de Fallas' })).toHaveTextContent('Leyenda')
+  })
+
+  it('muestra a qué tema pertenece la capa activa', () => {
+    conActiva()
+    const fila = screen.getByRole('button', { name: 'Quitar Fallas' }).closest('div')!.parentElement!
+    expect(fila).toHaveTextContent('Geología')
+  })
+
+  it('el control de opacidad refleja el valor y avisa el cambio', () => {
+    const onCambiarOpacidad = vi.fn()
+    conActiva({ opacidades: { 't_15_geologia:fallas': 0.6 }, onCambiarOpacidad })
+    const slider = screen.getByRole('slider', { name: 'Opacidad de Fallas' })
+    expect(slider).toHaveValue('0.6')
+    expect(slider).toHaveAttribute('aria-valuetext', '60 por ciento')
+
+    fireEvent.change(slider, { target: { value: '0.3' } })
+    expect(onCambiarOpacidad).toHaveBeenCalledWith('t_15_geologia:fallas', 0.3)
+  })
+
+  it('sin opacidad guardada la capa se ve opaca', () => {
+    conActiva()
+    expect(screen.getByRole('slider', { name: 'Opacidad de Fallas' })).toHaveValue('1')
+  })
+
+  it('abrir la leyenda carga su imagen', async () => {
+    conActiva()
+    await userEvent.click(screen.getByRole('button', { name: 'Leyenda de Fallas' }))
+    expect(screen.getByAltText('Leyenda de Fallas')).toHaveAttribute('src', expect.stringContaining('/leyenda'))
+  })
+})
+
+describe('PanelCapas — leyenda que no carga', () => {
+  it('avisa que la leyenda no está disponible en vez de dejar una imagen rota', async () => {
+    simularMovil(false)
+    render(
+      <PanelCapas temas={temas({})} capasActivas={[capaActiva]} colorPorTema={{}} apiBase="/api" slug="geo"
+        onToggleCapa={vi.fn()} onMoverCapa={vi.fn()} />,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Leyenda de Fallas' }))
+    fireEvent.error(screen.getByAltText('Leyenda de Fallas'))
+    expect(screen.getByRole('status')).toHaveTextContent('La leyenda de esta capa no está disponible')
   })
 })
