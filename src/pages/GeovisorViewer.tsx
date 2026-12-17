@@ -19,12 +19,13 @@ import HerramientasDibujo from '@/components/geovisor-viewer/HerramientasDibujo'
 import BuscadorLugares from '@/components/geovisor-viewer/BuscadorLugares'
 import CoordenadasMapa from '@/components/geovisor-viewer/CoordenadasMapa'
 import VistaEnUrl from '@/components/geovisor-viewer/VistaEnUrl'
+import type { PuntoDetalle } from '@/lib/geovisores/puntoDetalle'
 import { leerVista } from '@/lib/geovisores/vistaCompartida'
 import ControlesZoom from '@/components/geovisor-viewer/ControlesZoom'
 import ConsultaCapaClick from '@/components/geovisor-viewer/ConsultaCapaClick'
 import FichaPuntoPanel from '@/components/geovisor-viewer/FichaPuntoPanel'
 import type { AreaInteresState } from '@/components/geovisor-viewer/ControlAreaInteres'
-import type { CapaGeoserver, FichaPunto, TemaCapas } from '@/types'
+import type { CapaGeoserver, TemaCapas } from '@/types'
 
 interface CapaActiva {
   capa: CapaGeoserver
@@ -53,7 +54,7 @@ export default function GeovisorViewer() {
   const [opacidades, setOpacidades] = useState<Record<string, number>>({})
   const [capasActivas, setCapasActivas] = useState<CapaActiva[]>([])
   const [areaInteres, setAreaInteres] = useState<AreaInteresState | null>(null)
-  const [fichaAbierta, setFichaAbierta] = useState<FichaPunto | null>(null)
+  const [detalleAbierto, setDetalleAbierto] = useState<PuntoDetalle | null>(null)
 
   const idsCapasActivas = useMemo(() => new Set(capasActivas.map((c) => c.capa.id)), [capasActivas])
 
@@ -84,9 +85,9 @@ export default function GeovisorViewer() {
     if (slug) registrarEvento('cambiar_mapa_base', `${slug} · ${id}`)
   }
 
-  const verFicha = (ficha: FichaPunto | null) => {
-    setFichaAbierta(ficha)
-    if (ficha && slug) registrarEvento('consultar_punto', `${slug} · ${ficha.titulo || ficha.id}`)
+  const verDetalle = (detalle: PuntoDetalle) => {
+    setDetalleAbierto(detalle)
+    if (slug) registrarEvento('consultar_punto', `${slug} · ${detalle.titulo}`)
   }
 
   const moverCapa = (capaId: string, direccion: 'subir' | 'bajar') => {
@@ -227,11 +228,11 @@ export default function GeovisorViewer() {
             capasActivas={capasActivas}
             colorPorTema={geovisor.colorPorTema}
             presentacion={geovisor.presentacion}
-            onVerFicha={verFicha}
+            onVerDetalle={verDetalle}
           />
         </MapContainer>
 
-        <FichaPuntoPanel ficha={fichaAbierta} onClose={() => setFichaAbierta(null)} />
+        <FichaPuntoPanel detalle={detalleAbierto} onClose={() => setDetalleAbierto(null)} />
 
         {catalogo?.desactualizado && (
           <p role="status" className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[1000] px-3 py-1.5 bg-[var(--card-bg)]/95 backdrop-blur-sm border border-border rounded-lg text-xs text-text-muted shadow-md">
