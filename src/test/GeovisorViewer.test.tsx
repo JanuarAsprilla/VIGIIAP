@@ -23,7 +23,7 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, center, zoom }: PropsWithChildren<{ center: [number, number]; zoom: number }>) => (
     <div data-testid="map-container" data-center={JSON.stringify(center)} data-zoom={zoom}>{children}</div>
   ),
-  TileLayer: () => null,
+  TileLayer: ({ url }: { url: string }) => <div data-testid="tile-layer">{url}</div>,
   WMSTileLayer: ({ params }: { params: { layers: string } }) => <div data-testid="wms-layer">{params.layers}</div>,
   GeoJSON: () => null,
   Popup: () => null,
@@ -41,6 +41,7 @@ vi.mock('@/components/geovisor-viewer/ControlesZoom', () => ({
 vi.mock('@/components/geovisor-viewer/BuscadorLugares', () => ({ default: () => <div data-testid="buscador" /> }))
 vi.mock('@/components/geovisor-viewer/CoordenadasMapa', () => ({ default: () => null }))
 vi.mock('@/components/geovisor-viewer/VistaEnUrl', () => ({ default: () => null }))
+import { ThemeProvider } from '@/contexts/ThemeContext'
 import { registrarEvento } from '@/lib/analyticsEventos'
 
 vi.mock('@/hooks/useGeovisores', () => ({
@@ -72,11 +73,13 @@ const temasFixture: TemaCapas[] = [
 
 function renderViewer(slug = 'geologia-choco', query = '') {
   return render(
-    <MemoryRouter initialEntries={[`/geovisores/${slug}${query}`]}>
-      <Routes>
-        <Route path="/geovisores/:slug" element={<GeovisorViewer />} />
-      </Routes>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[`/geovisores/${slug}${query}`]}>
+        <Routes>
+          <Route path="/geovisores/:slug" element={<GeovisorViewer />} />
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
 }
 
@@ -125,6 +128,20 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     renderViewer()
     expect(screen.getByRole('heading', { name: 'Geología del Chocó' })).toBeInTheDocument()
     expect(screen.getByText('Unidades litoestratigráficas')).toBeInTheDocument()
+  })
+
+  test('con el modo oscuro y sin mapa elegido, usa el mapa base oscuro', () => {
+    localStorage.setItem('vigiiap_theme_v1', 'dark')
+    renderViewer()
+    expect(screen.getByTestId('tile-layer')).toHaveTextContent('World_Dark_Gray_Base')
+    localStorage.removeItem('vigiiap_theme_v1')
+  })
+
+  test('con el modo claro mantiene el mapa de calles', () => {
+    localStorage.setItem('vigiiap_theme_v1', 'light')
+    renderViewer()
+    expect(screen.getByTestId('tile-layer')).toHaveTextContent('openstreetmap')
+    localStorage.removeItem('vigiiap_theme_v1')
   })
 
   test('abre con la primera capa del catálogo activa, para que el visor no nazca vacío', () => {

@@ -8,6 +8,7 @@ import { useGeovisoresPublico } from '@/hooks/useGeovisores'
 import { useSearch } from '@/contexts/SearchContext'
 import { matches } from '@/lib/search'
 import { cardEnter3D, fadeUp } from '@/lib/animations'
+import VistaPreviaMapa from '@/components/geovisor-viewer/VistaPreviaMapa'
 import Card3D from '@/components/ui/Card3D'
 import Thumbnail from '@/components/ui/Thumbnail'
 import type { GeovisorRaw } from '@/types'
@@ -58,22 +59,14 @@ function GeovisorCard({ geovisor, index, colors }: { geovisor: GeovisorRaw; inde
           <Thumbnail src={geovisor.thumbnailUrl} alt="" objectFit="cover"
             className="absolute inset-0 w-full h-full group-hover/card:scale-105 transition-transform duration-500" />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center overflow-hidden"
-            style={{ background: `linear-gradient(135deg, ${colors.accent}2e 0%, ${colors.accent}0a 100%)` }}>
-            <div className="absolute inset-0 opacity-[0.08]"
-              style={{
-                backgroundImage: `radial-gradient(circle, ${colors.accent} 1px, transparent 1px)`,
-                backgroundSize: '18px 18px',
-              }} />
-            <MapPinned className="relative w-14 h-14 group-hover/card:scale-110 transition-transform duration-500"
-              style={{ color: colors.accent, opacity: 0.3 }} aria-hidden="true" />
-          </div>
+          <VistaPreviaMapa lat={geovisor.centro.lat} lng={geovisor.centro.lng} zoom={geovisor.zoomInicial}
+            className="absolute inset-0 group-hover/card:scale-105 transition-transform duration-500" />
         )}
 
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-black/10 pointer-events-none" />
 
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-2">
-          {geovisor.categoria && (
+          {geovisor.categoria && geovisor.categoria.trim().toLowerCase() !== geovisor.titulo.trim().toLowerCase() && (
             <span className="text-[0.6rem] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full text-white bg-black/40 backdrop-blur-sm">
               {geovisor.categoria}
             </span>
