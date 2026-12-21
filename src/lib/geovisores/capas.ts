@@ -15,7 +15,10 @@ function legibilizar(nombre: string): string {
 }
 
 export function nombreCapa(capa: Pick<CapaGeoserver, 'nombre' | 'titulo'>): string {
-  return capa.titulo?.trim() || legibilizar(capa.nombre)
+  const titulo = capa.titulo?.trim()
+  // Algunos títulos de GeoServer son el nombre técnico repetido: sin espacios y con guiones bajos.
+  if (titulo && !/\s/.test(titulo) && /[_-]/.test(titulo)) return legibilizar(titulo)
+  return titulo || legibilizar(capa.nombre)
 }
 
 /** Ayuda al pasar el cursor: título y resumen, solo si GeoServer los trae. */
