@@ -1,11 +1,14 @@
 import { useRef, useState } from 'react'
-import { CircleMarker, Popup, useMapEvents } from 'react-leaflet'
+import { CircleMarker, Popup, useMap, useMapEvents } from 'react-leaflet'
 import type * as L from 'leaflet'
 import './popup-tema.css'
 import api from '@/lib/api'
 import { bufferClicEnPixeles } from '@/lib/geo/clickBuffer'
+import { useMediaQuery } from '@/hooks/useMediaQuery'
+import TarjetaPuntoMovil from './TarjetaPuntoMovil'
 import PopupCapaContenido, { type ResultadoCapaClick } from './PopupCapaContenido'
-import type { CapaGeoserver, PresentacionGeovisor, FichaPunto } from '@/types'
+import type { PuntoDetalle } from '@/lib/geovisores/puntoDetalle'
+import type { CapaGeoserver, PresentacionGeovisor } from '@/types'
 
 interface CapaActiva {
   capa: CapaGeoserver
@@ -20,6 +23,7 @@ interface EstadoPopup {
   tardando: boolean
 }
 
+const MOVIL = '(max-width: 47.9375rem)'
 const COLOR_RESPALDO = '#1B4332'
 const RETRASO_AVISO_CARGA_MS = 300
 const RADIO_CLIC_MOUSE_PX = 8
@@ -43,13 +47,15 @@ function puntosSeleccionados(resultados: ResultadoCapaClick[] | null) {
   )
 }
 
-export default function ConsultaCapaClick({ slug, capasActivas, colorPorTema, presentacion, onVerFicha }: {
+export default function ConsultaCapaClick({ slug, capasActivas, colorPorTema, presentacion, onVerDetalle }: {
   slug: string
   capasActivas: CapaActiva[]
   colorPorTema: Record<string, string>
   presentacion: PresentacionGeovisor
-  onVerFicha: (ficha: FichaPunto) => void
+  onVerDetalle: (detalle: PuntoDetalle) => void
 }) {
+  const map = useMap()
+  const esMovil = useMediaQuery(MOVIL)
   const [estado, setEstado] = useState<EstadoPopup | null>(null)
   const dibujandoRef = useRef(false)
   // Cada clic lleva un número; una respuesta que llega tarde no pisa la del clic más reciente.
@@ -98,15 +104,21 @@ export default function ConsultaCapaClick({ slug, capasActivas, colorPorTema, pr
         <CircleMarker key={clave} center={posicion} radius={11} interactive={false}
           pathOptions={{ color, weight: 3, fillColor: color, fillOpacity: 0.15 }} />
       ))}
-      <Popup
-        position={estado.latlng}
-        eventHandlers={{ remove: () => { consultaRef.current++; setEstado(null) } }}
-        maxWidth={280}
-        minWidth={220}
-        className="geovisor-popup-capa"
-      >
-        <PopupCapaContenido resultados={estado.resultados} cargando={estado.cargando} presentacion={presentacion} onVerFicha={onVerFicha} />
-      </Popup>
+      {esMovil ? (
+        <TarjetaPuntoMovil contenedor={map.getContainer()} onCerrar={() => { consultaRef.current++; setEstado(null) }}>
+          <PopupCapaContenido resultados={estado.resultados} cargando={estado.cargando} presentacion={presentacion} onVerDetalle={onVerDetalle} />
+        </TarjetaPuntoMovil>
+      ) : (
+        <Popup
+          position={estado.latlng}
+          eventHandlers={{ remove: () => { consultaRef.current++; setEstado(null) } }}
+          maxWidth={280}
+          minWidth={220}
+          className="geovisor-popup-capa"
+        >
+          <PopupCapaContenido resultados={estado.resultados} cargando={estado.cargando} presentacion={presentacion} onVerDetalle={onVerDetalle} />
+        </Popup>
+      )}
     </>
   )
 }

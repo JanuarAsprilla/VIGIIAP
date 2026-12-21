@@ -9,6 +9,7 @@ let manejadores: ManejadoresClick | null = null
 
 vi.mock('react-leaflet', () => ({
   useMapEvents: (handlers: ManejadoresClick) => { manejadores = handlers; return {} },
+  useMap: () => ({ getContainer: () => document.body }),
   CircleMarker: ({ center }: { center: [number, number] }) => <div data-testid="anillo" data-centro={center.join(',')} />,
   Popup: ({ children, eventHandlers }: { children: React.ReactNode; eventHandlers?: { remove?: () => void } }) => (
     <div data-testid="popup">
@@ -18,6 +19,9 @@ vi.mock('react-leaflet', () => ({
   ),
 }))
 
+let movil = false
+vi.mock('@/hooks/useMediaQuery', () => ({ useMediaQuery: () => movil }))
+
 vi.mock('@/lib/geo/clickBuffer', () => ({
   bufferClicEnPixeles: vi.fn(() => ({ type: 'Polygon', coordinates: [[[0, 0]]] })),
 }))
@@ -26,10 +30,10 @@ vi.mock('@/lib/api', () => ({ default: { get: vi.fn() } }))
 import api from '@/lib/api'
 
 vi.mock('@/components/geovisor-viewer/PopupCapaContenido', () => ({
-  default: ({ resultados, cargando, onVerFicha }: { resultados: unknown[] | null; cargando: boolean; onVerFicha: (f: unknown) => void }) => (
+  default: ({ resultados, cargando, onVerDetalle }: { resultados: unknown[] | null; cargando: boolean; onVerDetalle: (f: unknown) => void }) => (
     <div data-testid="contenido">
       {cargando ? 'cargando' : JSON.stringify(resultados)}
-      <button onClick={() => onVerFicha({ id: 'f1' })}>ver-ficha-test</button>
+      <button onClick={() => onVerDetalle({ id: 'f1' })}>ver-detalle-test</button>
     </div>
   ),
 }))
@@ -46,11 +50,12 @@ const clickFalso = { latlng: { lat: 5.55, lng: -76.6 }, target: { latLngToContai
 beforeEach(() => {
   vi.clearAllMocks()
   manejadores = null
+  movil = false
 })
 
 describe('ConsultaCapaClick — sin capas activas', () => {
   test('un clic sin capas activas no abre el popup ni llama a la API', async () => {
-    render(<ConsultaCapaClick slug="geologia-choco" capasActivas={[]} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="geologia-choco" capasActivas={[]} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     await act(async () => { manejadores!.click(clickFalso) })
 
@@ -59,20 +64,20 @@ describe('ConsultaCapaClick — sin capas activas', () => {
   })
 })
 
-describe('ConsultaCapaClick — onVerFicha', () => {
-  test('pasa onVerFicha a PopupCapaContenido, sin envolverlo', async () => {
+describe('ConsultaCapaClick — onVerDetalle', () => {
+  test('pasa onVerDetalle a PopupCapaContenido, sin envolverlo', async () => {
     vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [-76.6, 5.55] } }] })
-    const onVerFicha = vi.fn()
+    const onVerDetalle = vi.fn()
 
     render(
       <ConsultaCapaClick slug="geologia-choco" capasActivas={[{ capa: capaUnidades, tema: 'geologia' }]}
-        colorPorTema={{}} presentacion={presentacion()} onVerFicha={onVerFicha} />,
+        colorPorTema={{}} presentacion={presentacion()} onVerDetalle={onVerDetalle} />,
     )
     await act(async () => { manejadores!.click(clickFalso) })
-    await waitFor(() => screen.getByText('ver-ficha-test'))
+    await waitFor(() => screen.getByText('ver-detalle-test'))
 
-    screen.getByText('ver-ficha-test').click()
-    expect(onVerFicha).toHaveBeenCalledWith({ id: 'f1' })
+    screen.getByText('ver-detalle-test').click()
+    expect(onVerDetalle).toHaveBeenCalledWith({ id: 'f1' })
   })
 })
 
@@ -88,7 +93,7 @@ describe('ConsultaCapaClick — consulta al hacer clic', () => {
         capasActivas={[{ capa: capaUnidades, tema: 'geologia' }, { capa: capaFallas, tema: 'geologia' }]}
         colorPorTema={{ geologia: '#1B4332' }}
         presentacion={presentacion()}
-        onVerFicha={vi.fn()}
+        onVerDetalle={vi.fn()}
       />,
     )
 
@@ -120,7 +125,7 @@ describe('ConsultaCapaClick — consulta al hacer clic', () => {
         capasActivas={[{ capa: capaUnidades, tema: 'geologia' }, { capa: capaFallas, tema: 'geologia' }]}
         colorPorTema={{ geologia: '#1B4332' }}
         presentacion={presentacion()}
-        onVerFicha={vi.fn()}
+        onVerDetalle={vi.fn()}
       />,
     )
 
@@ -137,7 +142,7 @@ describe('ConsultaCapaClick — consulta al hacer clic', () => {
 
     render(
       <ConsultaCapaClick slug="geologia-choco" capasActivas={[{ capa: capaUnidades, tema: 'geologia' }]}
-        colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />,
+        colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />,
     )
 
     await act(async () => { manejadores!.click(clickFalso) })
@@ -155,7 +160,7 @@ const un = (capa = capaUnidades) => [{ capa, tema: 'geologia' }]
 
 describe('ConsultaCapaClick — convivencia con el dibujo', () => {
   test('mientras se mide o dibuja, un clic no consulta ni abre el popup', async () => {
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     act(() => eventoDibujo('draw:drawstart'))
     await act(async () => { manejadores!.click(clickFalso) })
@@ -166,7 +171,7 @@ describe('ConsultaCapaClick — convivencia con el dibujo', () => {
 
   test('el clic que cierra el dibujo tampoco consulta, pero el siguiente sí', async () => {
     vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [-76.6, 5.55] } }] })
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     act(() => eventoDibujo('draw:drawstart'))
     act(() => eventoDibujo('draw:drawstop'))
@@ -180,7 +185,7 @@ describe('ConsultaCapaClick — convivencia con el dibujo', () => {
 
   test('empezar a dibujar cierra el popup que estaba abierto', async () => {
     vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [-76.6, 5.55] } }] })
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
     await act(async () => { manejadores!.click(clickFalso) })
     expect(screen.getByTestId('popup')).toBeInTheDocument()
 
@@ -192,7 +197,7 @@ describe('ConsultaCapaClick — convivencia con el dibujo', () => {
 describe('ConsultaCapaClick — solo responde cuando hay algo que mostrar', () => {
   test('un clic donde no hay elementos de la capa no abre ningún popup', async () => {
     vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [] })
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     await act(async () => { manejadores!.click(clickFalso) })
     await act(async () => { await new Promise((r) => setTimeout(r, 400)) })
@@ -202,7 +207,7 @@ describe('ConsultaCapaClick — solo responde cuando hay algo que mostrar', () =
 
   test('si todas las capas fallan, sí avisa en vez de callar', async () => {
     vi.mocked(api.get).mockRejectedValue(new Error('500'))
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     await act(async () => { manejadores!.click(clickFalso) })
 
@@ -211,7 +216,7 @@ describe('ConsultaCapaClick — solo responde cuando hay algo que mostrar', () =
 
   test('el punto encontrado queda resaltado con un anillo en su posición', async () => {
     vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: [-76.6, 5.55] } }] })
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     await act(async () => { manejadores!.click(clickFalso) })
 
@@ -220,7 +225,7 @@ describe('ConsultaCapaClick — solo responde cuando hay algo que mostrar', () =
 
   test('una consulta lenta muestra «Consultando…» solo pasado un instante', async () => {
     vi.mocked(api.get).mockImplementation(() => new Promise(() => {}))
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     await act(async () => { manejadores!.click(clickFalso) })
     expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
@@ -237,7 +242,7 @@ describe('ConsultaCapaClick — respuestas fuera de orden', () => {
     vi.mocked(api.get)
       .mockImplementationOnce(() => new Promise((r) => { resolverViejo = r }))
       .mockImplementationOnce(() => new Promise((r) => { resolverNuevo = r }))
-    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
 
     await act(async () => { manejadores!.click(clickFalso) })
     await act(async () => { manejadores!.click(clickFalso) })
@@ -247,5 +252,21 @@ describe('ConsultaCapaClick — respuestas fuera de orden', () => {
     const contenido = screen.getByTestId('contenido').textContent ?? ''
     expect(contenido).toContain('nuevo')
     expect(contenido).not.toContain('viejo')
+  })
+})
+
+describe('ConsultaCapaClick — pantalla pequeña', () => {
+  test('en móvil muestra la consulta en una tarjeta inferior, no en el popup de Leaflet, y se puede cerrar', async () => {
+    movil = true
+    vi.mocked(api.get).mockResolvedValue({ features: [{ type: 'Feature', geometry: { type: 'Point', coordinates: [0, 0] }, properties: { a: 1 } }] })
+    render(<ConsultaCapaClick slug="geologia-choco" capasActivas={[{ capa: capaUnidades, tema: 'geologia' }]}
+      colorPorTema={{}} presentacion={presentacion()} onVerDetalle={vi.fn()} />)
+
+    await act(async () => { manejadores!.click(clickFalso) })
+    await waitFor(() => screen.getByRole('dialog', { name: 'Información del punto' }))
+    expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
+
+    screen.getByLabelText('Cerrar información del punto').click()
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Información del punto' })).not.toBeInTheDocument())
   })
 })
