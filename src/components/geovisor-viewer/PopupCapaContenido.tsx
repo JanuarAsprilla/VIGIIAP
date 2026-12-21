@@ -1,8 +1,8 @@
-import { Loader2, ImageOff, Image, Video } from 'lucide-react'
-import { metricaDeGeometria } from '@/lib/geo/areaUtils'
+import { Loader2, ImageOff, Image, Video, Play, ChevronRight } from 'lucide-react'
 import Thumbnail from '@/components/ui/Thumbnail'
-import { isTrustedUrl } from '@/lib/trustedUrl'
-import type { CapaGeoserver, PresentacionGeovisor, FichaPunto, FeatureConFicha } from '@/types'
+import { detalleDeFeature, type PuntoDetalle } from '@/lib/geovisores/puntoDetalle'
+import { nombreCapa } from '@/lib/geovisores/capas'
+import type { CapaGeoserver, PresentacionGeovisor } from '@/types'
 
 export interface ResultadoCapaClick {
   capa: CapaGeoserver
@@ -11,114 +11,76 @@ export interface ResultadoCapaClick {
   error?: string
 }
 
-const CLAVES_TECNICAS = /^(shape_|fid_|objectid|the_geom|geom)/i
 const MAX_FEATURES_POR_CAPA = 3
+const MAX_ATRIBUTOS_EN_POPUP = 3
 
-/** Tarjeta compacta para una feature con ficha curada -- reemplaza la vista
- *  de atributos crudos por completo (no se combinan) cuando la capa tiene
- *  "fichas por punto" habilitado. La ficha completa (galería, video,
- *  descripción íntegra) vive en FichaPuntoPanel, fuera del popup -- un
- *  popup de Leaflet es demasiado angosto para eso. */
-function TarjetaFicha({ ficha, onVerFicha }: { ficha: FichaPunto; onVerFicha: (ficha: FichaPunto) => void }) {
-  const medios = ficha.medios.filter((m) =>
-    m.estado === 'listo' && (!m.miniaturaUrl || isTrustedUrl(m.miniaturaUrl)) && (!m.url || isTrustedUrl(m.url)),
-  )
-  const miniatura = medios.find((m) => m.miniaturaUrl || m.url)
-  const nFotos = medios.filter((m) => m.tipo === 'imagen').length
-  const nVideos = medios.filter((m) => m.tipo === 'video').length
+/** Tarjeta breve de un punto: imagen, título, descripción corta y «Ver más información», que abre todo en el panel lateral. */
+function TarjetaPunto({ detalle, onVerDetalle }: { detalle: PuntoDetalle; onVerDetalle: (detalle: PuntoDetalle) => void }) {
+  const portada = detalle.medios.find((m) => m.tipo === 'imagen' || m.miniaturaUrl) ?? null
+  const nFotos = detalle.medios.filter((m) => m.tipo === 'imagen').length
+  const nVideos = detalle.medios.filter((m) => m.tipo === 'video').length
+  const tituloPropio = detalle.titulo !== detalle.capaNombre
+  const atributosBreves = detalle.descripcion ? [] : detalle.atributos.slice(0, MAX_ATRIBUTOS_EN_POPUP)
+  const hayMas = !!detalle.ficha || detalle.medios.length > 0 || !!detalle.descripcion || !!detalle.metrica
+    || detalle.atributos.length > MAX_ATRIBUTOS_EN_POPUP
 
   return (
     <div className="space-y-1.5">
-      {miniatura ? (
-        <Thumbnail src={miniatura.miniaturaUrl ?? miniatura.url ?? ''} alt={ficha.titulo ?? ''} objectFit="cover" className="w-full h-24 rounded-lg" />
-      ) : (
-        <div className="w-full h-16 rounded-lg bg-bg-alt flex items-center justify-center text-text-muted/50">
-          <ImageOff className="w-4 h-4" aria-hidden="true" />
+      {portada ? (
+        <div className="relative">
+          <Thumbnail src={portada.miniaturaUrl ?? portada.url} alt={detalle.titulo} objectFit="cover" className="w-full h-24 rounded-lg" />
+          {portada.tipo === 'video' && (
+            <span className="absolute inset-0 grid place-items-center pointer-events-none" aria-hidden="true">
+              <span className="grid place-items-center w-8 h-8 rounded-full bg-black/60 text-white"><Play className="w-4 h-4 ml-0.5" /></span>
+            </span>
+          )}
         </div>
-      )}
-
-      {ficha.titulo && <p className="text-xs font-bold text-text">{ficha.titulo}</p>}
-      {ficha.descripcion && (
-        <p className="text-xs text-text-muted leading-relaxed line-clamp-3">{ficha.descripcion}</p>
-      )}
-
-      <div className="flex items-center justify-between pt-0.5">
-        <div className="flex items-center gap-2.5 text-[0.65rem] text-text-muted">
-          {nFotos > 0 && <span className="inline-flex items-center gap-1"><Image className="w-3 h-3" aria-hidden="true" />{nFotos}</span>}
-          {nVideos > 0 && <span className="inline-flex items-center gap-1"><Video className="w-3 h-3" aria-hidden="true" />{nVideos}</span>}
-        </div>
-        <button type="button" onClick={() => onVerFicha(ficha)}
-          className="text-[0.65rem] font-semibold text-primary-700 hover:text-primary-800 underline underline-offset-2">
-          Ver ficha
-        </button>
-      </div>
-    </div>
-  )
-}
-
-function atributosDeFeature(feature: GeoJSON.Feature, presentacion: PresentacionGeovisor) {
-  const props = (feature.properties ?? {}) as Record<string, unknown>
-  if (presentacion.camposPopup.length > 0) {
-    return presentacion.camposPopup
-      .filter(({ campo }) => props[campo] !== undefined && props[campo] !== null)
-      .map(({ campo, alias }) => ({ alias, valor: String(props[campo]) }))
-  }
-  return Object.entries(props)
-    .filter(([clave, valor]) => valor !== null && valor !== undefined && !CLAVES_TECNICAS.test(clave))
-    .map(([clave, valor]) => ({ alias: clave, valor: String(valor) }))
-}
-
-function TarjetaFeature({ feature, presentacion, nombreCapa, onVerFicha }: {
-  feature: GeoJSON.Feature
-  presentacion: PresentacionGeovisor
-  nombreCapa: string
-  onVerFicha: (ficha: FichaPunto) => void
-}) {
-  const ficha = (feature as FeatureConFicha).ficha
-  if (ficha) return <TarjetaFicha ficha={ficha} onVerFicha={onVerFicha} />
-
-  const atributos = atributosDeFeature(feature, presentacion)
-  const props = (feature.properties ?? {}) as Record<string, unknown>
-  const urlImagen = presentacion.mostrarImagenes && presentacion.campoImagenUrl
-    ? props[presentacion.campoImagenUrl]
-    : null
-  const metrica = presentacion.mostrarMetricas && feature.geometry ? metricaDeGeometria(feature.geometry) : null
-
-  return (
-    <div className="space-y-1.5">
-      {typeof urlImagen === 'string' && urlImagen && isTrustedUrl(urlImagen) ? (
-        <img src={urlImagen} alt={`Foto de ${nombreCapa}`} className="w-full h-24 object-cover rounded-lg" loading="lazy" />
-      ) : presentacion.mostrarImagenes ? (
+      ) : detalle.ficha ? (
         <div className="w-full h-16 rounded-lg bg-bg-alt flex items-center justify-center text-text-muted/50">
           <ImageOff className="w-4 h-4" aria-hidden="true" />
         </div>
       ) : null}
 
-      {metrica && (
-        <p className="text-[0.65rem] font-bold text-primary-700">{metrica}</p>
-      )}
+      {tituloPropio && <p className="text-xs font-bold text-text">{detalle.titulo}</p>}
+      {detalle.metrica && <p className="text-[0.65rem] font-bold text-(--hero-eyebrow-text)">{detalle.metrica}</p>}
+      {detalle.descripcion && <p className="text-xs text-text-muted leading-relaxed line-clamp-2">{detalle.descripcion}</p>}
 
-      {atributos.length > 0 ? (
+      {atributosBreves.length > 0 ? (
         <dl className="text-xs space-y-0.5">
-          {atributos.map(({ alias, valor }) => (
+          {atributosBreves.map(({ alias, valor }) => (
             <div key={alias} className="flex gap-2">
               <dt className="text-text-muted shrink-0">{alias}:</dt>
               <dd className="text-text font-medium truncate">{valor}</dd>
             </div>
           ))}
         </dl>
-      ) : (
+      ) : !detalle.descripcion && !detalle.ficha && !detalle.metrica && detalle.medios.length === 0 && !tituloPropio ? (
         <p className="text-xs text-text-muted italic">Sin atributos para mostrar</p>
+      ) : null}
+
+      {(hayMas || nFotos + nVideos > 0) && (
+        <div className="flex items-center justify-between gap-2 pt-0.5">
+          <div className="flex items-center gap-2.5 text-[0.65rem] text-text-muted">
+            {nFotos > 0 && <span className="inline-flex items-center gap-1"><Image className="w-3 h-3" aria-hidden="true" />{nFotos}</span>}
+            {nVideos > 0 && <span className="inline-flex items-center gap-1"><Video className="w-3 h-3" aria-hidden="true" />{nVideos}</span>}
+          </div>
+          {hayMas && (
+            <button type="button" onClick={() => onVerDetalle(detalle)}
+              className="inline-flex items-center gap-1 min-h-8 text-[0.7rem] font-semibold text-(--hero-eyebrow-text) hover:underline underline-offset-2">
+              Ver más información <ChevronRight className="w-3 h-3" aria-hidden="true" />
+            </button>
+          )}
+        </div>
       )}
     </div>
   )
 }
 
-export default function PopupCapaContenido({ resultados, cargando, presentacion, onVerFicha }: {
+export default function PopupCapaContenido({ resultados, cargando, presentacion, onVerDetalle }: {
   resultados: ResultadoCapaClick[] | null
   cargando: boolean
   presentacion: PresentacionGeovisor
-  onVerFicha: (ficha: FichaPunto) => void
+  onVerDetalle: (detalle: PuntoDetalle) => void
 }) {
   if (cargando) {
     return (
@@ -129,8 +91,24 @@ export default function PopupCapaContenido({ resultados, cargando, presentacion,
     )
   }
 
-  if (!resultados || resultados.every((r) => r.features.length === 0)) {
-    return <p className="text-xs text-text-muted py-1">Sin datos en este punto.</p>
+  const fallidas = (resultados ?? []).filter((r) => r.error)
+  const sinDatos = !resultados || resultados.every((r) => r.features.length === 0)
+
+  if (sinDatos && fallidas.length > 0 && fallidas.length === resultados?.length) {
+    return (
+      <p role="alert" className="text-xs text-red-dark py-1">
+        No se pudo consultar este punto. Revisa tu conexión e inténtalo de nuevo.
+      </p>
+    )
+  }
+
+  if (sinDatos) {
+    return (
+      <div className="space-y-1.5 py-1">
+        <p className="text-xs text-text-muted">Sin datos en este punto.</p>
+        <AvisoCapasFallidas fallidas={fallidas} />
+      </div>
+    )
   }
 
   return (
@@ -139,11 +117,11 @@ export default function PopupCapaContenido({ resultados, cargando, presentacion,
         <div key={resultado.capa.id} className="space-y-2">
           <p className="flex items-center gap-1.5 text-xs font-bold text-text">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ background: resultado.color }} aria-hidden="true" />
-            {resultado.capa.nombre}
+            {nombreCapa(resultado.capa)}
           </p>
           <div className="space-y-2 pl-3.5 border-l-2" style={{ borderColor: `${resultado.color}40` }}>
             {resultado.features.slice(0, MAX_FEATURES_POR_CAPA).map((feature, i) => (
-              <TarjetaFeature key={feature.id ?? i} feature={feature} presentacion={presentacion} nombreCapa={resultado.capa.nombre} onVerFicha={onVerFicha} />
+              <TarjetaPunto key={feature.id ?? i} detalle={detalleDeFeature(feature, resultado.capa, resultado.color, presentacion)} onVerDetalle={onVerDetalle} />
             ))}
             {resultado.features.length > MAX_FEATURES_POR_CAPA && (
               <p className="text-[0.65rem] text-text-muted">
@@ -153,6 +131,17 @@ export default function PopupCapaContenido({ resultados, cargando, presentacion,
           </div>
         </div>
       ))}
+      <AvisoCapasFallidas fallidas={fallidas} />
     </div>
+  )
+}
+
+/** Una capa que falla no debe pasar por "sin datos": el usuario creería que ahí no hay nada. */
+function AvisoCapasFallidas({ fallidas }: { fallidas: ResultadoCapaClick[] }) {
+  if (fallidas.length === 0) return null
+  return (
+    <p role="alert" className="text-[0.7rem] text-red-dark">
+      No se pudo consultar: {fallidas.map((r) => nombreCapa(r.capa)).join(', ')}.
+    </p>
   )
 }

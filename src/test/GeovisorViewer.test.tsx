@@ -23,7 +23,7 @@ vi.mock('react-leaflet', () => ({
   MapContainer: ({ children, center, zoom }: PropsWithChildren<{ center: [number, number]; zoom: number }>) => (
     <div data-testid="map-container" data-center={JSON.stringify(center)} data-zoom={zoom}>{children}</div>
   ),
-  TileLayer: () => null,
+  TileLayer: ({ url }: { url: string }) => <div data-testid="tile-layer">{url}</div>,
   WMSTileLayer: ({ params }: { params: { layers: string } }) => <div data-testid="wms-layer">{params.layers}</div>,
   GeoJSON: () => null,
   Popup: () => null,
@@ -33,6 +33,15 @@ vi.mock('react-leaflet', () => ({
 }))
 
 vi.mock('@/lib/analyticsEventos', () => ({ registrarEvento: vi.fn() }))
+vi.mock('@/components/geovisor-viewer/ControlesZoom', () => ({
+  default: ({ centro, zoomInicial }: { centro: [number, number]; zoomInicial: number }) => (
+    <div data-testid="controles-zoom" data-centro={JSON.stringify(centro)} data-zoom={zoomInicial} />
+  ),
+}))
+vi.mock('@/components/geovisor-viewer/BuscadorLugares', () => ({ default: () => <div data-testid="buscador" /> }))
+vi.mock('@/components/geovisor-viewer/CoordenadasMapa', () => ({ default: () => null }))
+vi.mock('@/components/geovisor-viewer/VistaEnUrl', () => ({ default: () => null }))
+import { ThemeProvider } from '@/contexts/ThemeContext'
 import { registrarEvento } from '@/lib/analyticsEventos'
 
 vi.mock('@/hooks/useGeovisores', () => ({
@@ -62,13 +71,15 @@ const temasFixture: TemaCapas[] = [
   },
 ]
 
-function renderViewer(slug = 'geologia-choco') {
+function renderViewer(slug = 'geologia-choco', query = '') {
   return render(
-    <MemoryRouter initialEntries={[`/geovisores/${slug}`]}>
-      <Routes>
-        <Route path="/geovisores/:slug" element={<GeovisorViewer />} />
-      </Routes>
-    </MemoryRouter>,
+    <ThemeProvider>
+      <MemoryRouter initialEntries={[`/geovisores/${slug}${query}`]}>
+        <Routes>
+          <Route path="/geovisores/:slug" element={<GeovisorViewer />} />
+        </Routes>
+      </MemoryRouter>
+    </ThemeProvider>,
   )
 }
 
@@ -119,26 +130,46 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     expect(screen.getByText('Unidades litoestratigráficas')).toBeInTheDocument()
   })
 
-  test('activar una capa del catálogo la agrega al mapa como WMSTileLayer', async () => {
+  test('con el modo oscuro y sin mapa elegido, usa el mapa base oscuro', () => {
+    localStorage.setItem('vigiiap_theme_v1', 'dark')
+    renderViewer()
+    expect(screen.getByTestId('tile-layer')).toHaveTextContent('World_Dark_Gray_Base')
+    localStorage.removeItem('vigiiap_theme_v1')
+  })
+
+  test('con el modo claro mantiene el mapa de calles', () => {
+    localStorage.setItem('vigiiap_theme_v1', 'light')
+    renderViewer()
+    expect(screen.getByTestId('tile-layer')).toHaveTextContent('openstreetmap')
+    localStorage.removeItem('vigiiap_theme_v1')
+  })
+
+  test('abre con la primera capa del catálogo activa, para que el visor no nazca vacío', () => {
+    renderViewer()
+    expect(screen.getByTestId('wms-layer')).toHaveTextContent('geologia:unidades')
+  })
+
+  test('un enlace compartido abre con las capas que traía y no con la primera por defecto', () => {
+    renderViewer('geologia-choco', '?c=geologia:fallas&ll=5.7,-76.6&z=11')
+    expect(screen.getAllByTestId('wms-layer').map((el) => el.textContent)).toEqual(['geologia:fallas'])
+    expect(screen.getByTestId('map-container')).toHaveAttribute('data-zoom', '11')
+    expect(screen.getByTestId('map-container')).toHaveAttribute('data-center', '[5.7,-76.6]')
+  })
+
+  test('activar otra capa del catálogo la suma al mapa como WMSTileLayer', async () => {
     const user = userEvent.setup()
     renderViewer()
 
-    expect(screen.queryByTestId('wms-layer')).not.toBeInTheDocument()
-
     await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
+    await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
 
-    const capa = screen.getByTestId('wms-layer')
-    expect(capa).toBeInTheDocument()
-    expect(capa).toHaveTextContent('geologia:unidades')
+    expect(screen.getAllByTestId('wms-layer').map((el) => el.textContent)).toEqual(['geologia:unidades', 'geologia:fallas'])
   })
 
   test('desactivar una capa activa la quita del mapa', async () => {
     const user = userEvent.setup()
     renderViewer()
 
-    await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
     expect(screen.getByTestId('wms-layer')).toBeInTheDocument()
 
     await user.click(screen.getByTitle('Quitar capa'))
@@ -150,11 +181,11 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     renderViewer()
 
     await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
-    expect(registrarEvento).toHaveBeenCalledWith('activar_capa', 'geologia-choco · Unidades geológicas')
+    await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
+    expect(registrarEvento).toHaveBeenCalledWith('activar_capa', 'geologia-choco · Fallas geológicas')
 
     vi.mocked(registrarEvento).mockClear()
-    await user.click(screen.getByTitle('Quitar capa'))
+    await user.click(screen.getAllByTitle('Quitar capa')[0])
     expect(registrarEvento).not.toHaveBeenCalled()
   })
 
@@ -173,7 +204,6 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     renderViewer()
 
     await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
     await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
 
     const antes = screen.getAllByTestId('wms-layer').map((el) => el.textContent)
@@ -191,6 +221,7 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     const user = userEvent.setup()
     renderViewer()
 
+    await user.click(screen.getByTitle('Quitar capa'))
     await user.click(screen.getByRole('button', { name: /Geología/i }))
     await user.click(screen.getByRole('checkbox', { name: /Fallas geológicas/i }))
 
@@ -213,9 +244,7 @@ describe('GeovisorViewer — mapa y catálogo de capas', () => {
     const user = userEvent.setup()
     renderViewer()
 
-    await user.click(screen.getByRole('button', { name: /Geología/i }))
-    await user.click(screen.getByRole('checkbox', { name: /Unidades geológicas/i }))
-    await user.click(screen.getByTitle('Leyenda'))
+    await user.click(screen.getByRole('button', { name: 'Leyenda de Unidades geológicas' }))
 
     const img = screen.getByAltText('Leyenda de Unidades geológicas')
     expect(img).toHaveAttribute('src', expect.stringContaining('/geovisores/geologia-choco/capas/geologia%3Aunidades/leyenda'))
@@ -271,5 +300,67 @@ describe('GeovisorViewer — grupos de capas y datos desactualizados', () => {
 
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     expect(screen.queryByText('Grupos de capas')).not.toBeInTheDocument()
+  })
+})
+
+describe('GeovisorViewer — controles y errores recuperables', () => {
+  function conGeovisor(catalogo: Record<string, unknown>) {
+    vi.mocked(useGeovisorPorSlug).mockReturnValue({ data: makeGeovisor(), isLoading: false, isError: false, error: null } as unknown as ReturnType<typeof useGeovisorPorSlug>)
+    vi.mocked(useCatalogoDeGeovisor).mockReturnValue(catalogo as unknown as ReturnType<typeof useCatalogoDeGeovisor>)
+  }
+
+  test('ofrece zoom y "vista inicial" con el centro y zoom del geovisor', () => {
+    conGeovisor({ data: { temas: temasFixture }, isLoading: false })
+    renderViewer()
+    const zoom = screen.getByTestId('controles-zoom')
+    expect(zoom).toHaveAttribute('data-centro', JSON.stringify([5.55, -76.6]))
+    expect(zoom).toHaveAttribute('data-zoom', '9')
+  })
+
+  test('si falla el catálogo lo dice y permite reintentar, en vez de decir que no hay capas', async () => {
+    const reintentar = vi.fn()
+    conGeovisor({ data: undefined, isLoading: false, isError: true, refetch: reintentar })
+    renderViewer()
+
+    expect(screen.getByRole('alert')).toHaveTextContent('No se pudo cargar el catálogo de capas')
+    expect(screen.queryByText(/no tiene capas publicadas/i)).not.toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(reintentar).toHaveBeenCalledTimes(1)
+  })
+
+  test('mientras carga el catálogo, el panel lo indica y no afirma que esté vacío', () => {
+    conGeovisor({ data: undefined, isLoading: true, isError: false })
+    renderViewer()
+    expect(screen.getByRole('status')).toHaveTextContent('Cargando capas')
+    expect(screen.queryByText(/no tiene capas publicadas/i)).not.toBeInTheDocument()
+  })
+
+  function conErrorDeGeovisor(status: number | undefined, refetch = vi.fn()) {
+    const error = Object.assign(new Error('Falló'), status ? { status } : {})
+    vi.mocked(useGeovisorPorSlug).mockReturnValue({ data: undefined, isLoading: false, isError: true, error, refetch } as unknown as ReturnType<typeof useGeovisorPorSlug>)
+    vi.mocked(useCatalogoDeGeovisor).mockReturnValue({ data: undefined, isLoading: false } as unknown as ReturnType<typeof useCatalogoDeGeovisor>)
+    return refetch
+  }
+
+  test('un fallo de red o del servidor ofrece reintentar', async () => {
+    const refetch = conErrorDeGeovisor(503)
+    renderViewer()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Reintentar' }))
+    expect(refetch).toHaveBeenCalledTimes(1)
+  })
+
+  test('un 403 ofrece iniciar sesión y no reintentar', () => {
+    conErrorDeGeovisor(403)
+    renderViewer()
+    expect(screen.getByRole('link', { name: /Iniciar sesión/i })).toHaveAttribute('href', '/login')
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+  })
+
+  test('un 404 no ofrece reintentar ni iniciar sesión, solo volver', () => {
+    conErrorDeGeovisor(404)
+    renderViewer()
+    expect(screen.queryByRole('button', { name: 'Reintentar' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Iniciar sesión/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Volver al portal de geovisores/i })).toBeInTheDocument()
   })
 })
