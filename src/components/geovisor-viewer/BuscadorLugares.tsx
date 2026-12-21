@@ -1,13 +1,21 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { CircleMarker, useMap } from 'react-leaflet'
-import { Search, X, Loader2, MapPin } from 'lucide-react'
+import { Search, X, Loader2, MapPin, Layers } from 'lucide-react'
 import { useAislarEventosDelMapa } from '@/hooks/useAislarEventosDelMapa'
 import { buscarLugar, type LugarEncontrado } from '@/lib/geovisores/geocodificar'
+import { buscarCapas, type CapaEncontrada } from '@/lib/geovisores/buscarCapas'
+import type { CapaGeoserver, TemaCapas } from '@/types'
 
 type Estado = 'reposo' | 'buscando' | 'error'
 
-/** Buscador de lugares de Colombia (municipios, ríos, parques). Solo busca al enviar, para respetar el servicio gratuito. */
-export default function BuscadorLugares() {
+interface BuscadorLugaresProps {
+  temas?: TemaCapas[]
+  idsCapasActivas?: ReadonlySet<string>
+  onActivarCapa?: (capa: CapaGeoserver, temaId: string) => void
+}
+
+/** Buscador del visor: capas del catálogo mientras se escribe, y lugares de Colombia al enviar (para respetar el servicio gratuito). */
+export default function BuscadorLugares({ temas = [], idsCapasActivas, onActivarCapa }: BuscadorLugaresProps) {
   const map = useMap()
   const raiz = useRef<HTMLDivElement>(null)
   useAislarEventosDelMapa(raiz)
@@ -17,6 +25,7 @@ export default function BuscadorLugares() {
   const [resultados, setResultados] = useState<LugarEncontrado[] | null>(null)
   const [elegido, setElegido] = useState<[number, number] | null>(null)
   const envio = useRef(0)
+  const capasEncontradas = buscarCapas(temas, texto)
 
   const limpiar = () => { envio.current++; setTexto(''); setResultados(null); setElegido(null); setEstado('reposo') }
 
@@ -35,6 +44,13 @@ export default function BuscadorLugares() {
       setResultados(null)
       setEstado('error')
     }
+  }
+
+  const irACapa = (r: CapaEncontrada) => {
+    if (!idsCapasActivas?.has(r.capa.id)) onActivarCapa?.(r.capa, r.temaId)
+    const b = r.capa.bbox
+    if (b) map.flyToBounds([[b.sur, b.oeste], [b.norte, b.este]], { duration: 0.8, maxZoom: 14 })
+    limpiar()
   }
 
   const ir = (lugar: LugarEncontrado) => {
@@ -59,7 +75,7 @@ export default function BuscadorLugares() {
           className="flex items-center gap-1 rounded-xl border border-border bg-[var(--card-bg)]/95 shadow-md backdrop-blur-sm pl-3 focus-within:border-primary-600">
           <Search className="w-4 h-4 text-text-muted shrink-0" aria-hidden="true" />
           <input type="search" value={texto} onChange={(e) => setTexto(e.target.value)}
-            placeholder="Buscar un lugar: Quibdó, río Atrato…" aria-label="Buscar un lugar en Colombia"
+            placeholder="Buscar capas o lugares: Quibdó, humedales…" aria-label="Buscar capas o lugares"
             className="flex-1 min-w-0 bg-transparent min-h-11 md:min-h-10 text-sm text-text placeholder:text-text-muted focus:outline-none" />
           {(texto || resultados) && (
             <button type="button" onClick={limpiar} aria-label="Borrar búsqueda"
@@ -73,6 +89,22 @@ export default function BuscadorLugares() {
           </button>
         </form>
 
+        {capasEncontradas.length > 0 && (
+          <ul aria-label="Capas encontradas" className="mt-1.5 overflow-hidden rounded-xl border border-border bg-[var(--card-bg)]/97 shadow-lg divide-y divide-border/60">
+            {capasEncontradas.map((r) => (
+              <li key={r.capa.id}>
+                <button type="button" onClick={() => irACapa(r)}
+                  className="w-full flex items-start gap-2 px-3 min-h-11 py-2 text-left text-xs text-text hover:bg-bg-alt focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-700">
+                  <Layers className="w-4 h-4 mt-0.5 shrink-0 text-(--hero-eyebrow-text)" aria-hidden="true" />
+                  <span className="min-w-0">
+                    <span className="block font-semibold line-clamp-2">{r.nombre}</span>
+                    <span className="block text-text-muted">Capa · {r.temaNombre}{idsCapasActivas?.has(r.capa.id) ? ' · activa' : ''}</span>
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         {estado === 'error' && (
           <p role="alert" className="mt-1.5 rounded-xl border border-red/30 bg-[var(--card-bg)]/95 px-3 py-2 text-xs text-red-dark shadow-md">
             No se pudo buscar ahora. Revisa tu conexión e inténtalo de nuevo.
@@ -89,7 +121,7 @@ export default function BuscadorLugares() {
               <li key={r.id}>
                 <button type="button" onClick={() => ir(r)}
                   className="w-full flex items-start gap-2 px-3 min-h-11 py-2 text-left text-xs text-text hover:bg-bg-alt focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary-700">
-                  <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-primary-700" aria-hidden="true" />
+                  <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-(--hero-eyebrow-text)" aria-hidden="true" />
                   <span className="line-clamp-2">{r.nombre}</span>
                 </button>
               </li>
