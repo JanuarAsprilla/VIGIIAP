@@ -6,7 +6,7 @@ export default function BasemapCapas({ basemapId }: { basemapId: string }) {
   return (
     <>
       {basemap.capas.map((capa, i) => (
-        <TileLayer key={`${basemap.id}-${i}`} url={capa.url} attribution={capa.attribution} maxZoom={capa.maxZoom} zIndex={i} />
+        <TileLayer key={`${basemap.id}-${i}`} url={capa.url} attribution={capa.attribution} maxZoom={19} maxNativeZoom={capa.maxZoom} zIndex={i} />
       ))}
     </>
   )

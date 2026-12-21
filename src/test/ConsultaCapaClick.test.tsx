@@ -146,3 +146,64 @@ describe('ConsultaCapaClick — consulta al hacer clic', () => {
     await waitFor(() => expect(screen.queryByTestId('popup')).not.toBeInTheDocument())
   })
 })
+
+function eventoDibujo(nombre: 'draw:drawstart' | 'draw:drawstop') {
+  ;(manejadores as unknown as Record<string, () => void>)[nombre]()
+}
+const un = (capa = capaUnidades) => [{ capa, tema: 'geologia' }]
+
+describe('ConsultaCapaClick — convivencia con el dibujo', () => {
+  test('mientras se mide o dibuja, un clic no consulta ni abre el popup', async () => {
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+
+    act(() => eventoDibujo('draw:drawstart'))
+    await act(async () => { manejadores!.click(clickFalso) })
+
+    expect(api.get).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
+  })
+
+  test('el clic que cierra el dibujo tampoco consulta, pero el siguiente sí', async () => {
+    vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [] })
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+
+    act(() => eventoDibujo('draw:drawstart'))
+    act(() => eventoDibujo('draw:drawstop'))
+    await act(async () => { manejadores!.click(clickFalso) })
+    expect(api.get).not.toHaveBeenCalled()
+
+    await act(async () => { await new Promise((r) => setTimeout(r, 5)) })
+    await act(async () => { manejadores!.click(clickFalso) })
+    expect(api.get).toHaveBeenCalledTimes(1)
+  })
+
+  test('empezar a dibujar cierra el popup que estaba abierto', async () => {
+    vi.mocked(api.get).mockResolvedValue({ type: 'FeatureCollection', features: [] })
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+    await act(async () => { manejadores!.click(clickFalso) })
+    expect(screen.getByTestId('popup')).toBeInTheDocument()
+
+    act(() => eventoDibujo('draw:drawstart'))
+    expect(screen.queryByTestId('popup')).not.toBeInTheDocument()
+  })
+})
+
+describe('ConsultaCapaClick — respuestas fuera de orden', () => {
+  test('la respuesta lenta de un clic anterior no pisa la del clic más reciente', async () => {
+    let resolverViejo!: (v: unknown) => void
+    let resolverNuevo!: (v: unknown) => void
+    vi.mocked(api.get)
+      .mockImplementationOnce(() => new Promise((r) => { resolverViejo = r }))
+      .mockImplementationOnce(() => new Promise((r) => { resolverNuevo = r }))
+    render(<ConsultaCapaClick slug="g" capasActivas={un()} colorPorTema={{}} presentacion={presentacion()} onVerFicha={vi.fn()} />)
+
+    await act(async () => { manejadores!.click(clickFalso) })
+    await act(async () => { manejadores!.click(clickFalso) })
+    await act(async () => { resolverNuevo({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { dato: 'nuevo' } }] }) })
+    await act(async () => { resolverViejo({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { dato: 'viejo' } }] }) })
+
+    const contenido = screen.getByTestId('contenido').textContent ?? ''
+    expect(contenido).toContain('nuevo')
+    expect(contenido).not.toContain('viejo')
+  })
+})

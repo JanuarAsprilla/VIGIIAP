@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react'
+import { useAislarEventosDelMapa } from '@/hooks/useAislarEventosDelMapa'
 import { GeoJSON } from 'react-leaflet'
 import * as L from 'leaflet'
 import { ChevronDown, Ruler } from 'lucide-react'
@@ -43,6 +44,8 @@ export default function HerramientasDibujo({ presetsArea, areaMaxHa, areaActual,
   abiertoInicial?: boolean
 }) {
   const [abierto, setAbierto] = useState(abiertoInicial)
+  const raiz = useRef<HTMLDivElement>(null)
+  useAislarEventosDelMapa(raiz)
   const { map, iniciarDibujo } = useCoordinadorDibujo()
   const modoRef = useRef<ModoDibujo>(null)
   const [errorArea, setErrorArea] = useState<string | null>(null)
@@ -116,7 +119,8 @@ export default function HerramientasDibujo({ presetsArea, areaMaxHa, areaActual,
       {areaActual && <GeoJSON key={areaActual.nombre} data={areaActual.geometria as GeoJSON.GeoJsonObject} pathOptions={ESTILO_AREA} />}
       {resultadoMedicion && <GeoJSON data={resultadoMedicion.geometria} pathOptions={ESTILO_MEDICION} />}
 
-      <div className="absolute bottom-3 right-3 z-[1000] flex flex-col gap-2 items-end">
+      {/* bottom-9 deja libre la atribución de OSM/Esri, que sus licencias exigen visible. */}
+      <div ref={raiz} className="absolute bottom-9 right-3 z-[1000] flex flex-col gap-2 items-end">
         {abierto && (
           <div id="herramientas-dibujo" className="flex flex-col gap-2 items-end">
             <ControlMedicion
@@ -141,7 +145,7 @@ export default function HerramientasDibujo({ presetsArea, areaMaxHa, areaActual,
           onClick={() => setAbierto((v) => !v)}
           aria-expanded={abierto}
           aria-controls="herramientas-dibujo"
-          className="relative flex items-center gap-2 pl-3 pr-2.5 py-2 rounded-xl bg-[var(--card-bg)]/95 backdrop-blur-sm border border-border shadow-md text-xs font-semibold text-text hover:border-primary-600 hover:text-primary-700 transition-colors"
+          className="relative flex items-center gap-2 pl-3 pr-2.5 min-h-11 md:min-h-0 md:py-2 rounded-xl bg-[var(--card-bg)]/95 backdrop-blur-sm border border-border shadow-md text-xs font-semibold text-text hover:border-primary-600 hover:text-primary-700 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
         >
           <Ruler className="w-3.5 h-3.5" aria-hidden="true" />
           Medir y área de interés
