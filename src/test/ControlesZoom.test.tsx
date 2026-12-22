@@ -79,7 +79,7 @@ describe('ControlesZoom — ubicación y compartir', () => {
     expect(screen.getByTestId('punto-azul')).toBeInTheDocument()
     expect(screen.getByTestId('precision')).toBeInTheDocument()
     expect(mapa.flyTo).toHaveBeenCalledWith([5.69, -76.65], 15, expect.anything())
-    expect(screen.getByRole('button', { name: 'Dejar de seguir mi ubicación' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Siguiendo' })).toBeInTheDocument()
   })
 
   test('si se niega el permiso explica qué hacer', () => {
@@ -93,7 +93,7 @@ describe('ControlesZoom — ubicación y compartir', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
     render(<ControlesZoom centro={[0, 0]} zoomInicial={5} />)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Copiar enlace de esta vista' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Compartir vista' })) })
     expect(writeText).toHaveBeenCalledWith(window.location.href)
     expect(screen.getByText('Enlace copiado')).toBeInTheDocument()
   })
