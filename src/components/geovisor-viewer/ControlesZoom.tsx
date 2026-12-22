@@ -25,7 +25,7 @@ export default function ControlesZoom({ centro, zoomInicial }: { centro: [number
   })
 
   const { estado, iniciar, detener } = useUbicacionUsuario()
-  const [copiado, setCopiado] = useState(false)
+  const [copia, setCopia] = useState<'ninguna' | 'hecha' | 'fallida'>('ninguna')
   const centrada = useRef(false)
 
   const posicion = estado.fase === 'activa' ? estado.posicion : null
@@ -38,16 +38,18 @@ export default function ControlesZoom({ centro, zoomInicial }: { centro: [number
   }, [estado, map])
 
   useEffect(() => {
-    if (!copiado) return
-    const id = window.setTimeout(() => setCopiado(false), AVISO_COPIADO_MS)
+    if (copia === 'ninguna') return
+    const id = window.setTimeout(() => setCopia('ninguna'), AVISO_COPIADO_MS)
     return () => window.clearTimeout(id)
-  }, [copiado])
+  }, [copia])
 
   const copiarEnlace = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href)
-      setCopiado(true)
-    } catch { /* sin permiso de portapapeles: el enlace sigue visible en la barra de direcciones */ }
+      setCopia('hecha')
+    } catch {
+      setCopia('fallida')
+    }
   }
 
   const buscando = estado.fase === 'buscando'
@@ -87,8 +89,8 @@ export default function ControlesZoom({ centro, zoomInicial }: { centro: [number
             Vista inicial
           </button>
           <button type="button" onClick={() => { void copiarEnlace() }} title="Copiar enlace de esta vista" className={BOTON_ROTULADO}>
-            {copiado ? <Check className="w-4 h-4 text-(--hero-eyebrow-text)" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
-            {copiado ? 'Enlace copiado' : 'Compartir vista'}
+            {copia === 'hecha' ? <Check className="w-4 h-4 text-(--hero-eyebrow-text)" aria-hidden="true" /> : <Link2 className="w-4 h-4" aria-hidden="true" />}
+            {copia === 'hecha' ? 'Enlace copiado' : copia === 'fallida' ? 'Copia la dirección' : 'Compartir vista'}
           </button>
         </div>
 
@@ -97,7 +99,7 @@ export default function ControlesZoom({ centro, zoomInicial }: { centro: [number
             {MENSAJE_UBICACION[estado.motivo]}
           </p>
         )}
-        <span role="status" className="sr-only">{copiado ? 'Enlace copiado al portapapeles' : ''}</span>
+        <span role="status" className="sr-only">{copia === 'hecha' ? 'Enlace copiado al portapapeles' : copia === 'fallida' ? 'No se pudo copiar el enlace: cópialo de la barra de direcciones' : ''}</span>
       </div>
     </>
   )
