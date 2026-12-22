@@ -6,6 +6,22 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El historial completo previo a esta fecha está disponible en `git log`; este
 archivo empieza a trackear desde acá en adelante.
 
+## [1.18.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.17.0...v1.18.0) (2026-12-21)
+
+
+### Features
+
+* **geovisores:** fase 1, zoom, hoja de capas móvil, errores honestos y eventos aislados ([#455](https://github.com/JanuarAsprilla/VIGIIAP/issues/455)) ([0b4ebc3](https://github.com/JanuarAsprilla/VIGIIAP/commit/0b4ebc324840185004546eedda32146675285d4e))
+* **geovisores:** fase 3, panel claro, ubicación, buscador y vista compartible ([#460](https://github.com/JanuarAsprilla/VIGIIAP/issues/460)) ([89fe275](https://github.com/JanuarAsprilla/VIGIIAP/commit/89fe275e2cc6dc03f0dcc3bb72e9b039e6432bec))
+* **geovisores:** fase 4, modo oscuro del visor y vista previa de mapa en el listado ([#461](https://github.com/JanuarAsprilla/VIGIIAP/issues/461)) ([082c7d8](https://github.com/JanuarAsprilla/VIGIIAP/commit/082c7d8fc83537140ac662a2a24a2c78174b27f2))
+* **geovisores:** ficha de punto para cualquier capa, con collage y panel lateral ([#463](https://github.com/JanuarAsprilla/VIGIIAP/issues/463)) ([ffe0340](https://github.com/JanuarAsprilla/VIGIIAP/commit/ffe0340d49e9a6af515774e27cf98407c53f2621))
+* **geovisores:** nombres legibles, selección de puntos sin ruido y ficha con carrusel ([#459](https://github.com/JanuarAsprilla/VIGIIAP/issues/459)) ([b1ba385](https://github.com/JanuarAsprilla/VIGIIAP/commit/b1ba385500d6f9caddddb5b26e00f2ac6054fabc))
+
+
+### Bug Fixes
+
+* **geovisores:** buscador de capas y lugares, y «Mi ubicación» funcional ([#462](https://github.com/JanuarAsprilla/VIGIIAP/issues/462)) ([8a6f4cd](https://github.com/JanuarAsprilla/VIGIIAP/commit/8a6f4cd48b36969debfb03bbec9d8844b5cd41f0))
+
 ## [1.17.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.16.0...v1.17.0) (2026-12-12)
 
 
