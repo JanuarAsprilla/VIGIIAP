@@ -46,6 +46,9 @@ updates:
       # Major versions — revisar manualmente
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # 31.3 rompe la lectura de Blob en Vitest 5.1
+      - dependency-name: "jsdom"
+        versions: ["31.3.x"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
