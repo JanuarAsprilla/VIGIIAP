@@ -6,6 +6,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El historial completo previo a esta fecha está disponible en `git log`; este
 archivo empieza a trackear desde acá en adelante.
 
+## [1.18.1](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.18.0...v1.18.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **geovisores:** el nombre accesible de los botones del mapa coincide con el texto visible ([#483](https://github.com/JanuarAsprilla/VIGIIAP/issues/483)) ([99e18f7](https://github.com/JanuarAsprilla/VIGIIAP/commit/99e18f7e1fa400f13070bfc526abe44115300f62))
+* promover develop a main (nombres accesibles del mapa) ([51bd9ee](https://github.com/JanuarAsprilla/VIGIIAP/commit/51bd9ee393f5521504fe8493f2c63fecec7d31a9))
+
 ## [1.18.0](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.17.0...v1.18.0) (2026-12-21)
 
 
