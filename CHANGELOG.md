@@ -6,6 +6,14 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/).
 El historial completo previo a esta fecha está disponible en `git log`; este
 archivo empieza a trackear desde acá en adelante.
 
+## [1.18.2](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.18.1...v1.18.2) (2026-12-24)
+
+
+### Bug Fixes
+
+* **geovisores:** avisar cuando el navegador no permite copiar el enlace de la vista ([#486](https://github.com/JanuarAsprilla/VIGIIAP/issues/486)) ([30dcd25](https://github.com/JanuarAsprilla/VIGIIAP/commit/30dcd2581eec65638b1c7dd3d436474be807721d))
+* promover develop a main (aviso al copiar el enlace) ([9938e96](https://github.com/JanuarAsprilla/VIGIIAP/commit/9938e966952b9c06c8f5af45d583f9b67a3e10b8))
+
 ## [1.18.1](https://github.com/JanuarAsprilla/VIGIIAP/compare/v1.18.0...v1.18.1) (2026-12-22)
 
 
