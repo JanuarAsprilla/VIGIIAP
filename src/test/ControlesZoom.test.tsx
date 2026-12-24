@@ -97,4 +97,12 @@ describe('ControlesZoom — ubicación y compartir', () => {
     expect(writeText).toHaveBeenCalledWith(window.location.href)
     expect(screen.getByText('Enlace copiado')).toBeInTheDocument()
   })
+
+  test('si el navegador niega el portapapeles, lo dice en vez de no hacer nada', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn().mockRejectedValue(new Error('denegado')) }, configurable: true })
+    render(<ControlesZoom centro={[0, 0]} zoomInicial={5} />)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Compartir vista' })) })
+    expect(screen.getByText('Copia la dirección')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent(/barra de direcciones/)
+  })
 })
